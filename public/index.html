@@ -24,6 +24,20 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 .qs-circle h1{margin:0}
 .qs-star{display:flex;align-items:center;justify-content:center;width:min(75vw,320px);height:min(75vw,320px);margin:0 auto;background:var(--btn);color:var(--btnfg);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);padding:40px}
 .qs-star h1{margin:0;color:var(--btnfg)}
+.qs-ticket{display:inline-block;background:var(--btn);color:var(--btnfg);padding:22px 40px;border-radius:12px;-webkit-mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.qs-ticket h1{margin:0;color:var(--btnfg)}
+.qs-sticky{display:inline-block;background:#fff59d;color:#222;padding:24px 28px;max-width:320px;transform:rotate(-3deg);box-shadow:0 8px 16px rgba(0,0,0,.25)}
+.qs-sticky h1{margin:0;color:#222}
+.qs-bubble{position:relative;display:inline-block;background:var(--btn);color:var(--btnfg);padding:18px 26px;border-radius:24px;max-width:90%;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.qs-bubble:after{content:"";position:absolute;bottom:-14px;left:32px;border:14px solid transparent;border-top-color:var(--btn);border-bottom:0}
+.qs-bubble h1{margin:0;color:var(--btnfg)}
+.qs-heart{display:flex;align-items:center;justify-content:center;width:min(75vw,300px);height:min(68vw,270px);margin:0 auto;background:var(--btn);color:var(--btnfg);-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'><path d='M50 88 C10 60 0 40 0 25 C0 10 12 0 27 0 C38 0 46 6 50 14 C54 6 62 0 73 0 C88 0 100 10 100 25 C100 40 90 60 50 88Z'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'><path d='M50 88 C10 60 0 40 0 25 C0 10 12 0 27 0 C38 0 46 6 50 14 C54 6 62 0 73 0 C88 0 100 10 100 25 C100 40 90 60 50 88Z'/></svg>") center/contain no-repeat;padding:40px}
+.qs-heart h1{margin:0;color:var(--btnfg)}
+.qs-ribbon{display:inline-block;background:var(--btn);color:var(--btnfg);padding:14px 56px;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 50%,100% 100%,0 100%,22px 50%);box-shadow:0 4px 10px rgba(0,0,0,.2);margin:0 22px}
+.qs-ribbon h1{margin:0;color:var(--btnfg)}
+.qs-neon h1{color:var(--fg);text-shadow:0 0 6px currentColor,0 0 14px currentColor,0 0 28px var(--fg)}
+.qs-polaroid{display:inline-block;background:#fff;color:#222;padding:14px 14px 58px;max-width:300px;transform:rotate(2deg);box-shadow:0 10px 20px rgba(0,0,0,.3)}
+.qs-polaroid h1{margin:12px 0 0;color:#222}
 
 .creator{background:rgba(255,255,255,.85);color:#222;padding:20px;border-radius:16px;margin-top:28px;text-align:left}
 .creator h2{margin:0 0 8px;text-align:center;font-size:1.3rem}
@@ -83,6 +97,13 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
       <option value="box">Box</option>
       <option value="circle">Circle</option>
       <option value="star">Star</option>
+      <option value="ticket">Ticket</option>
+      <option value="sticky">Sticky note</option>
+      <option value="bubble">Speech bubble</option>
+      <option value="heart">Heart</option>
+      <option value="ribbon">Ribbon</option>
+      <option value="neon">Neon glow</option>
+      <option value="polaroid">Polaroid</option>
     </select>
     <label for="cMsg1">Message</label>
     <textarea id="cMsg1" rows="2">Hey! I was thinking we could hang out. Would you like that?</textarea>
@@ -96,6 +117,13 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
       <option value="box">Box</option>
       <option value="circle">Circle</option>
       <option value="star">Star</option>
+      <option value="ticket">Ticket</option>
+      <option value="sticky">Sticky note</option>
+      <option value="bubble">Speech bubble</option>
+      <option value="heart">Heart</option>
+      <option value="ribbon">Ribbon</option>
+      <option value="neon">Neon glow</option>
+      <option value="polaroid">Polaroid</option>
     </select>
     <label>Choices</label>
     <div id="placesWrap"></div>
@@ -110,6 +138,13 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
       <option value="box">Box</option>
       <option value="circle">Circle</option>
       <option value="star">Star</option>
+      <option value="ticket">Ticket</option>
+      <option value="sticky">Sticky note</option>
+      <option value="bubble">Speech bubble</option>
+      <option value="heart">Heart</option>
+      <option value="ribbon">Ribbon</option>
+      <option value="neon">Neon glow</option>
+      <option value="polaroid">Polaroid</option>
     </select>
     <label for="cMsg3">Message ({place} is replaced with her choice)</label>
     <textarea id="cMsg3" rows="2">See you at the {place} soon!</textarea>
@@ -155,7 +190,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     bgImg: ""
   };
 
-  const STYLES = ["text", "box", "circle", "star"];
+  const STYLES = ["text", "box", "circle", "star", "ticket", "sticky", "bubble", "heart", "ribbon", "neon", "polaroid"];
 
   const NO_LINES = [
     "Are you sure? 🥺",
