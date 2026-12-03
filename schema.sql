@@ -24,3 +24,12 @@ CREATE TABLE IF NOT EXISTS invites (
 );
 
 CREATE INDEX IF NOT EXISTS invites_user_idx ON invites(user_id);
+
+-- Added later: failed login attempts, used for the login limit
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id           BIGSERIAL PRIMARY KEY,
+  email        TEXT NOT NULL,
+  attempted_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS login_attempts_email_idx ON login_attempts(email, attempted_at);
