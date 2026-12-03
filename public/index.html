@@ -17,7 +17,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 #no{transition:transform .2s ease}
 .hidden{display:none !important}
 
-/* Question layouts: text, box, circle, star */
+/* Question layouts */
 .qs-text{}
 .qs-box{display:inline-block;border:3px solid var(--fg);border-radius:16px;padding:10px 22px;max-width:100%}
 .qs-circle{display:flex;align-items:center;justify-content:center;width:min(70vw,300px);height:min(70vw,300px);border:3px solid var(--fg);border-radius:50%;padding:24px;margin:0 auto}
@@ -39,13 +39,14 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 .qs-polaroid{display:inline-block;background:#fff;color:#222;padding:14px 14px 58px;max-width:300px;transform:rotate(2deg);box-shadow:0 10px 20px rgba(0,0,0,.3)}
 .qs-polaroid h1{margin:12px 0 0;color:#222}
 
-.creator{background:rgba(255,255,255,.85);color:#222;padding:20px;border-radius:16px;margin-top:28px;text-align:left}
-.creator h2{margin:0 0 8px;text-align:center;font-size:1.3rem}
-.creator h3{margin:18px 0 0;font-size:1rem;border-top:1px solid #0002;padding-top:12px}
-.creator label{display:block;margin:12px 0 4px;font-weight:600;font-size:.95rem}
-.creator input,.creator textarea,.creator select{width:100%;padding:10px;border-radius:10px;border:1px solid #0003;font-size:1rem;font-family:inherit;background:#fff}
-.creator input[type=color]{height:44px;padding:4px;cursor:pointer}
-.creator input[type=file]{padding:6px}
+/* Creator and account panels */
+.panel{background:rgba(255,255,255,.85);color:#222;padding:20px;border-radius:16px;margin-top:28px;text-align:left}
+.panel h2{margin:0 0 8px;text-align:center;font-size:1.3rem}
+.panel h3{margin:18px 0 0;font-size:1rem;border-top:1px solid #0002;padding-top:12px}
+.panel label{display:block;margin:12px 0 4px;font-weight:600;font-size:.95rem}
+.panel input,.panel textarea,.panel select{width:100%;padding:10px;border-radius:10px;border:1px solid #0003;font-size:1rem;font-family:inherit;background:#fff}
+.panel input[type=color]{height:44px;padding:4px;cursor:pointer}
+.panel input[type=file]{padding:6px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .choice{display:flex;gap:8px;margin-top:6px}
 .choice input{flex:1}
@@ -53,13 +54,17 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 .add{margin-top:8px;width:100%;background:#fff;color:#222;border:1px dashed #0006;box-shadow:none;font-size:1rem;padding:8px}
 .make{width:100%;margin-top:18px;background:#222;color:#fff}
 .clear{margin-top:8px;background:#fff;color:#222;box-shadow:none;border:1px solid #0003;font-size:.95rem;padding:8px 16px}
-#link{word-break:break-all;font-size:.85rem;margin-top:12px;color:#222}
-#warn{font-size:.85rem;color:#a00;margin-top:8px}
-#imgStatus{font-size:.85rem;margin-top:6px;opacity:.8}
-.share{margin-top:14px;padding-top:4px;border-top:1px solid #0002}
-.sharebtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .sbtn{flex:1;min-width:90px;font-size:.95rem;padding:10px 12px;background:#222;color:#fff;box-shadow:none}
-#shareStatus{font-size:.85rem;margin-top:8px;opacity:.85}
+.sharebtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.share{margin-top:14px;padding-top:4px;border-top:1px solid #0002}
+.invrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #0002}
+.invrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.invrow button{font-size:.9rem;padding:6px 12px;box-shadow:none;background:#222;color:#fff}
+.invrow button.del{background:#fff;color:#a00;border:1px solid #a006}
+#link{word-break:break-all;font-size:.85rem;margin-top:12px;color:#222}
+#warn,#authMsg,#saveMsg,#authWarn{font-size:.9rem;color:#a00;margin-top:8px}
+#saveMsg{color:#066}
+#imgStatus,#shareStatus,#editing{font-size:.85rem;margin-top:6px;opacity:.8}
 </style>
 </head>
 <body>
@@ -89,8 +94,38 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     </div>
   </div>
 
-  <div id="creator" class="creator">
+  <!-- Account -->
+  <div id="account" class="panel">
+    <h2>Your account</h2>
+    <div id="loggedOut">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email">
+      <label for="password">Password (at least 8 characters)</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <div class="sharebtns">
+        <button type="button" class="sbtn" id="logIn">Log in</button>
+        <button type="button" class="sbtn" id="signUp">Sign up</button>
+      </div>
+      <p id="authMsg"></p>
+    </div>
+    <div id="loggedIn" class="hidden">
+      <p id="whoami"></p>
+      <div class="sharebtns">
+        <button type="button" class="sbtn" id="newInvite">+ New invite</button>
+        <button type="button" class="sbtn" id="logOut">Log out</button>
+      </div>
+      <h3>Your invites</h3>
+      <div id="inviteList"></div>
+    </div>
+  </div>
+
+  <!-- Creator -->
+  <div id="creator" class="panel">
     <h2>Create your invite</h2>
+    <p id="editing"></p>
+
+    <label for="cTitle">Invite name (only you see this)</label>
+    <input id="cTitle" value="My invite">
 
     <h3>Screen 1</h3>
     <label for="cQ1">Question</label>
@@ -166,7 +201,8 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     <button class="clear" id="clearImg" type="button">Remove image</button>
     <p id="imgStatus"></p>
 
-    <button class="make" id="make">Make my link</button>
+    <button class="make" id="save" type="button">Save invite</button>
+    <p id="saveMsg"></p>
     <p id="warn"></p>
     <p id="link"></p>
 
@@ -191,6 +227,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   const $ = id => document.getElementById(id);
 
   const DEFAULTS = {
+    title: "My invite",
     q1: "Want to hang out? 😊",
     q1Style: "text",
     msg1: "Hey! I was thinking we could hang out. Would you like that?",
@@ -217,24 +254,36 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     "Okay, the No button is broken now 😂"
   ];
 
-  const MAX_IMG_SIDE = 1000;   // px, keeps the link short
-  const LINK_WARN_LEN = 60000; // characters; very long links can get cut off in messengers
+  const MAX_IMG_SIDE = 1000;
 
   let noCount = 0;
   let inviteMode = false;
-  let config = DEFAULTS;
-  let bgImage = "";            // data URL of the chosen image, or ""
+  let bgImage = "";
+  let currentId = null;     // id of the invite being edited, or null for a new one
+  let loggedIn = false;
 
   function safeStyle(s) {
     return STYLES.indexOf(s) >= 0 ? s : "text";
   }
 
-  // Choices: accept an array (new) or a comma-separated string (older links)
-  function normalisePlaces(p) {
-    if (Array.isArray(p)) return p;
-    return String(p || "").split(",");
+  function cleanPlaces(list) {
+    return (Array.isArray(list) ? list : []).map(s => String(s).trim()).filter(Boolean);
   }
 
+  // Small helper for calling the API
+  async function api(path, method, body) {
+    const opts = { method: method || "GET", credentials: "same-origin", headers: {} };
+    if (body !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(path, opts);
+    let data = {};
+    try { data = await res.json(); } catch (err) { data = {}; }
+    return { ok: res.ok, status: res.status, data: data };
+  }
+
+  // ---------- Choices (screen 2 list) ----------
   function getPlaces() {
     return Array.from(document.querySelectorAll("#placesWrap .place-input"))
       .map(i => i.value.trim())
@@ -270,8 +319,10 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     items.forEach(addPlaceRow);
   }
 
+  // ---------- Creator fields ----------
   function getCreatorConfig() {
     return {
+      title: $("cTitle").value,
       q1: $("cQ1").value,
       q1Style: safeStyle($("cQ1Style").value),
       msg1: $("cMsg1").value,
@@ -290,12 +341,13 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   }
 
   function setCreatorFields(c) {
+    $("cTitle").value = c.title || "My invite";
     $("cQ1").value = c.q1;
     $("cQ1Style").value = safeStyle(c.q1Style);
     $("cMsg1").value = c.msg1;
     $("cQ2").value = c.q2;
     $("cQ2Style").value = safeStyle(c.q2Style);
-    setPlaceRows(normalisePlaces(c.places).map(s => String(s).trim()).filter(Boolean));
+    setPlaceRows(cleanPlaces(c.places));
     $("cQ3").value = c.q3;
     $("cQ3Style").value = safeStyle(c.q3Style);
     $("cMsg3").value = c.msg3;
@@ -307,6 +359,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("imgStatus").textContent = bgImage ? "Image set." : "";
   }
 
+  // ---------- Invite view ----------
   function showScreen(n) {
     $("scr1").classList.toggle("hidden", n !== 1);
     $("scr2").classList.toggle("hidden", n !== 2);
@@ -342,7 +395,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 
     const wrap = $("placeBtns");
     wrap.innerHTML = "";
-    normalisePlaces(c.places).map(s => String(s).trim()).filter(Boolean).forEach(function (place) {
+    cleanPlaces(c.places).forEach(function (place) {
       const b = document.createElement("button");
       b.textContent = place;
       b.addEventListener("click", function () {
@@ -365,15 +418,35 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("no").style.transform = "translate(" + x + "px, " + y + "px)";
   }
 
-  function encode(c) {
-    return btoa(unescape(encodeURIComponent(JSON.stringify(c))));
+  $("no").addEventListener("pointerenter", dodge);
+  $("no").addEventListener("click", function (e) {
+    e.preventDefault();
+    noCount++;
+    $("no").textContent = NO_LINES[Math.min(noCount - 1, NO_LINES.length - 1)];
+    dodge();
+  });
+  $("yes").addEventListener("click", function () {
+    showScreen(2);
+  });
+
+  // ---------- Creator live preview ----------
+  function onCreatorChange() {
+    if (!inviteMode) renderInvite(getCreatorConfig());
   }
 
-  function decode(s) {
-    return JSON.parse(decodeURIComponent(escape(atob(s))));
-  }
+  ["cTitle", "cQ1", "cQ1Style", "cMsg1", "cQ2", "cQ2Style", "cQ3", "cQ3Style", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg"].forEach(function (id) {
+    $(id).addEventListener("input", onCreatorChange);
+    $(id).addEventListener("change", onCreatorChange);
+  });
 
-  // Shrink the chosen image so the link stays a reasonable length
+  $("placesWrap").addEventListener("input", onCreatorChange);
+  $("addPlace").addEventListener("click", function () {
+    addPlaceRow("");
+    $("placesWrap").lastElementChild.querySelector("input").focus();
+    onCreatorChange();
+  });
+
+  // ---------- Background image ----------
   function shrinkImage(file, done) {
     const reader = new FileReader();
     reader.onload = function () {
@@ -393,37 +466,6 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     reader.readAsDataURL(file);
   }
 
-  function onCreatorChange() {
-    if (!inviteMode) renderInvite(getCreatorConfig());
-  }
-
-  // Screen 1 buttons
-  $("no").addEventListener("pointerenter", dodge);
-  $("no").addEventListener("click", function (e) {
-    e.preventDefault();
-    noCount++;
-    $("no").textContent = NO_LINES[Math.min(noCount - 1, NO_LINES.length - 1)];
-    dodge();
-  });
-  $("yes").addEventListener("click", function () {
-    showScreen(2);
-  });
-
-  // Creator: live preview
-  ["cQ1", "cQ1Style", "cMsg1", "cQ2", "cQ2Style", "cQ3", "cQ3Style", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg"].forEach(function (id) {
-    $(id).addEventListener("input", onCreatorChange);
-    $(id).addEventListener("change", onCreatorChange);
-  });
-
-  // Creator: choices with "+" and "×"
-  $("placesWrap").addEventListener("input", onCreatorChange);
-  $("addPlace").addEventListener("click", function () {
-    addPlaceRow("");
-    $("placesWrap").lastElementChild.querySelector("input").focus();
-    onCreatorChange();
-  });
-
-  // Creator: background image
   $("cImg").addEventListener("change", function () {
     const file = this.files && this.files[0];
     if (!file) return;
@@ -446,19 +488,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     onCreatorChange();
   });
 
-  // Creator: link
-  $("make").addEventListener("click", function () {
-    const c = getCreatorConfig();
-    const base = location.href.split("#")[0];
-    const full = base + "#" + encode(c);
-    $("link").textContent = full;
-    showShare(full);
-    $("warn").textContent = full.length > LINK_WARN_LEN
-      ? "This link is very long because of the image. Some apps may cut it off; try a smaller image or remove it."
-      : "";
-  });
-
-  // Share box
+  // ---------- Share box ----------
   function showShare(link) {
     $("shareText").value = "Hey! I made you a little invite 😊 Open it here: " + link;
     $("shareBox").classList.remove("hidden");
@@ -471,14 +501,16 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     box.setSelectionRange(0, box.value.length);
     let ok = false;
     try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    const success = "Copied! Paste it into the chat.";
+    const failure = "Could not copy. Select the text and copy it yourself.";
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(box.value).then(function () {
-        $("shareStatus").textContent = "Copied! Paste it into the chat.";
+        $("shareStatus").textContent = success;
       }, function () {
-        $("shareStatus").textContent = ok ? "Copied! Paste it into the chat." : "Could not copy. Select the text and copy it yourself.";
+        $("shareStatus").textContent = ok ? success : failure;
       });
     } else {
-      $("shareStatus").textContent = ok ? "Copied! Paste it into the chat." : "Could not copy. Select the text and copy it yourself.";
+      $("shareStatus").textContent = ok ? success : failure;
     }
     return ok;
   }
@@ -498,24 +530,166 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   });
   $("shCopy").addEventListener("click", copyShareText);
 
-  // Start
-  const hash = location.hash.slice(1);
-  if (hash) {
-    try {
-      config = Object.assign({}, DEFAULTS, decode(hash));
-      inviteMode = true;
-    } catch (err) {
-      inviteMode = false;
+  // ---------- Account ----------
+  function setAuthMessage(text) {
+    $("authMsg").textContent = text || "";
+  }
+
+  async function refreshAccount() {
+    const r = await api("/api/me");
+    loggedIn = !!(r.ok && r.data.user);
+    $("loggedOut").classList.toggle("hidden", loggedIn);
+    $("loggedIn").classList.toggle("hidden", !loggedIn);
+    if (loggedIn) {
+      $("whoami").textContent = "Logged in as " + r.data.user.email;
+      await loadInviteList();
     }
   }
 
-  if (inviteMode) {
+  async function authenticate(path) {
+    setAuthMessage("");
+    const r = await api(path, "POST", {
+      email: $("email").value,
+      password: $("password").value
+    });
+    if (!r.ok) {
+      setAuthMessage(r.data.error || "Something went wrong. Try again.");
+      return;
+    }
+    $("password").value = "";
+    await refreshAccount();
+  }
+
+  $("logIn").addEventListener("click", function () { authenticate("/api/login"); });
+  $("signUp").addEventListener("click", function () { authenticate("/api/signup"); });
+
+  $("logOut").addEventListener("click", async function () {
+    await api("/api/logout", "POST");
+    currentId = null;
+    $("editing").textContent = "";
+    await refreshAccount();
+  });
+
+  $("newInvite").addEventListener("click", function () {
+    currentId = null;
+    setCreatorFields(DEFAULTS);
+    $("editing").textContent = "New invite (not saved yet)";
+    $("link").textContent = "";
+    $("shareBox").classList.add("hidden");
+    $("saveMsg").textContent = "";
+    renderInvite(getCreatorConfig());
+  });
+
+  async function loadInviteList() {
+    const r = await api("/api/invites");
+    const list = $("inviteList");
+    list.innerHTML = "";
+    if (!r.ok) {
+      list.textContent = r.data.error || "Could not load your invites.";
+      return;
+    }
+    if (!r.data.invites.length) {
+      list.textContent = "No saved invites yet.";
+      return;
+    }
+    r.data.invites.forEach(function (inv) {
+      const row = document.createElement("div");
+      row.className = "invrow";
+      const name = document.createElement("span");
+      name.textContent = inv.title;
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "Edit";
+      edit.addEventListener("click", function () { loadInviteForEdit(inv.id); });
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "del";
+      del.textContent = "Delete";
+      del.addEventListener("click", function () { deleteInvite(inv.id, inv.title); });
+      row.appendChild(name);
+      row.appendChild(edit);
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  async function loadInviteForEdit(id) {
+    const r = await api("/api/invites?id=" + encodeURIComponent(id));
+    if (!r.ok) {
+      $("authMsg").textContent = r.data.error || "Could not open that invite.";
+      return;
+    }
+    currentId = id;
+    setCreatorFields(Object.assign({}, DEFAULTS, r.data.config, { title: r.data.title }));
+    $("editing").textContent = "Editing: " + r.data.title;
+    $("saveMsg").textContent = "";
+    $("link").textContent = location.origin + location.pathname + "?i=" + id;
+    showShare($("link").textContent);
+    renderInvite(getCreatorConfig());
+  }
+
+  async function deleteInvite(id, title) {
+    if (!confirm("Delete \"" + title + "\"? Its link will stop working.")) return;
+    const r = await api("/api/invites?id=" + encodeURIComponent(id), "DELETE");
+    if (!r.ok) {
+      $("authMsg").textContent = r.data.error || "Could not delete.";
+      return;
+    }
+    if (currentId === id) {
+      currentId = null;
+      $("editing").textContent = "";
+      $("link").textContent = "";
+      $("shareBox").classList.add("hidden");
+    }
+    await loadInviteList();
+  }
+
+  // ---------- Save ----------
+  $("save").addEventListener("click", async function () {
+    $("saveMsg").textContent = "";
+    $("warn").textContent = "";
+    if (!loggedIn) {
+      $("saveMsg").textContent = "Log in or sign up first to save your invite.";
+      return;
+    }
+    const config = getCreatorConfig();
+    const r = await api("/api/invites", "POST", { id: currentId, title: config.title, config: config });
+    if (!r.ok) {
+      $("warn").textContent = r.data.error || "Could not save. Try again.";
+      return;
+    }
+    currentId = r.data.id;
+    const link = location.origin + location.pathname + "?i=" + currentId;
+    $("link").textContent = link;
+    $("editing").textContent = "Editing: " + config.title;
+    $("saveMsg").textContent = "Saved! This link stays the same, even when you edit the invite.";
+    showShare(link);
+    await loadInviteList();
+  });
+
+  // ---------- Start ----------
+  const sharedId = new URLSearchParams(location.search).get("i");
+
+  if (sharedId) {
+    // Someone opened a shared invite: show it, without the creator or account panels
+    inviteMode = true;
     $("creator").classList.add("hidden");
+    $("account").classList.add("hidden");
+    api("/api/invites?id=" + encodeURIComponent(sharedId)).then(function (r) {
+      if (r.ok) {
+        renderInvite(Object.assign({}, DEFAULTS, r.data.config));
+      } else {
+        $("q1").textContent = "This invite could not be found.";
+        $("msg1").textContent = "";
+        $("yes").classList.add("hidden");
+        $("no").classList.add("hidden");
+      }
+    });
   } else {
     setCreatorFields(DEFAULTS);
-    config = getCreatorConfig();
+    renderInvite(getCreatorConfig());
+    refreshAccount();
   }
-  renderInvite(config);
 })();
 </script>
 </body>

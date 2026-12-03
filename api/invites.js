@@ -1,0 +1,53 @@
+const { sql, json, readBody, newId, currentUser } = require("../lib/auth");
+
+const MAX_CONFIG_CHARS = 4000000;
+
+module.exports = async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  const id = url.searchParams.get("id");
+
+  // Anyone with the link can view an invite
+  if (req.method === "GET" && id) {
+    const rows = await sql`SELECT title, config FROM invites WHERE id = ${id}`;
+    if (!rows.length) return json(res, 404, { error: "Invite not found" });
+    return json(res, 200, { title: rows[0].title, config: rows[0].config });
+  }
+
+  // Everything below needs a logged-in account, and only touches that account's invites
+  const user = await currentUser(req);
+  if (!user) return json(res, 401, { error: "Log in first" });
+
+  if (req.method === "GET") {
+    const rows = await sql`SELECT id, title, updated_at FROM invites
+                           WHERE user_id = ${user.id} ORDER BY updated_at DESC`;
+    return json(res, 200, { invites: rows });
+  }
+
+  if (req.method === "POST") {
+    const body = readBody(req);
+    const title = String(body.title || "Untitled invite").trim().slice(0, 120) || "Untitled invite";
+    if (!body.config || typeof body.config !== "object") return json(res, 400, { error: "Missing invite" });
+
+    const text = JSON.stringify(body.config);
+    if (text.length > MAX_CONFIG_CHARS) return json(res, 413, { error: "The image is too large. Use a smaller one." });
+
+    if (body.id) {
+      const rows = await sql`UPDATE invites SET title = ${title}, config = ${text}::jsonb, updated_at = now()
+                             WHERE id = ${String(body.id)} AND user_id = ${user.id} RETURNING id`;
+      if (!rows.length) return json(res, 404, { error: "Invite not found" });
+      return json(res, 200, { id: rows[0].id });
+    }
+
+    const newInvite = newId();
+    await sql`INSERT INTO invites (id, user_id, title, config)
+              VALUES (${newInvite}, ${user.id}, ${title}, ${text}::jsonb)`;
+    return json(res, 200, { id: newInvite });
+  }
+
+  if (req.method === "DELETE" && id) {
+    await sql`DELETE FROM invites WHERE id = ${id} AND user_id = ${user.id}`;
+    return json(res, 200, { ok: true });
+  }
+
+  return json(res, 405, { error: "Method not allowed" });
+};
