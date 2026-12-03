@@ -38,6 +38,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 .qs-neon h1{color:var(--fg);text-shadow:0 0 6px currentColor,0 0 14px currentColor,0 0 28px var(--fg)}
 .qs-polaroid{display:inline-block;background:#fff;color:#222;padding:14px 14px 58px;max-width:300px;transform:rotate(2deg);box-shadow:0 10px 20px rgba(0,0,0,.3)}
 .qs-polaroid h1{margin:12px 0 0;color:#222}
+.invite-photo{display:block;max-width:100%;max-height:260px;margin:0 auto 16px;border-radius:16px;object-fit:cover;box-shadow:0 6px 14px rgba(0,0,0,.2)}
 
 /* Creator and account panels */
 .panel{background:rgba(255,255,255,.85);color:#222;padding:20px;border-radius:16px;margin-top:28px;text-align:left}
@@ -73,6 +74,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   <div id="invite">
     <!-- Screen 1: Yes / No -->
     <div id="scr1">
+      <img id="photo1" class="hidden invite-photo" alt="">
       <div id="qwrap1"><h1 id="q1"></h1></div>
       <p class="msg" id="msg1"></p>
       <div class="btns">
@@ -196,10 +198,15 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
       <div><label for="cBtnFg">Button text colour</label><input type="color" id="cBtnFg" value="#222222"></div>
     </div>
 
-    <label for="cImg">Background image (optional, one image)</label>
+    <label for="cImg">Background image or GIF (optional, one file; GIFs max 2 MB)</label>
     <input type="file" id="cImg" accept="image/*">
     <button class="clear" id="clearImg" type="button">Remove image</button>
     <p id="imgStatus"></p>
+
+    <label for="cPhoto">Photo on the invite (optional, one photo, shown above the question)</label>
+    <input type="file" id="cPhoto" accept="image/*">
+    <button class="clear" id="clearPhoto" type="button">Remove photo</button>
+    <p id="photoStatus"></p>
 
     <button class="make" id="save" type="button">Save invite</button>
     <p id="saveMsg"></p>
@@ -259,6 +266,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   let noCount = 0;
   let inviteMode = false;
   let bgImage = "";
+  let photoImage = "";
   let currentId = null;     // id of the invite being edited, or null for a new one
   let loggedIn = false;
 
@@ -336,7 +344,8 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
       fg: $("cFg").value,
       btn: $("cBtn").value,
       btnFg: $("cBtnFg").value,
-      bgImg: bgImage
+      bgImg: bgImage,
+      photoImg: photoImage
     };
   }
 
@@ -356,6 +365,8 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("cBtn").value = c.btn;
     $("cBtnFg").value = c.btnFg;
     bgImage = c.bgImg || "";
+    photoImage = c.photoImg || "";
+    $("photoStatus").textContent = photoImage ? "Photo set." : "";
     $("imgStatus").textContent = bgImage ? "Image set." : "";
   }
 
@@ -383,6 +394,15 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     } else {
       document.body.style.backgroundImage = "";
       document.body.classList.remove("has-image");
+    }
+
+    const photo = $("photo1");
+    if (c.photoImg) {
+      photo.src = c.photoImg;
+      photo.classList.remove("hidden");
+    } else {
+      photo.removeAttribute("src");
+      photo.classList.add("hidden");
     }
 
     applyLayout("qwrap1", c.q1Style);
@@ -469,6 +489,29 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   $("cImg").addEventListener("change", function () {
     const file = this.files && this.files[0];
     if (!file) return;
+
+    if (file.type.indexOf("video/") === 0) {
+      $("imgStatus").textContent = "Videos are not supported yet. Use a photo or a GIF.";
+      this.value = "";
+      return;
+    }
+
+    if (file.type === "image/gif") {
+      if (file.size > 2000000) {
+        $("imgStatus").textContent = "This GIF is too big (max 2 MB).";
+        this.value = "";
+        return;
+      }
+      const gifReader = new FileReader();
+      gifReader.onload = function () {
+        bgImage = gifReader.result;
+        $("imgStatus").textContent = "GIF set.";
+        onCreatorChange();
+      };
+      gifReader.readAsDataURL(file);
+      return;
+    }
+
     $("imgStatus").textContent = "Processing image...";
     shrinkImage(file, function (dataUrl) {
       if (!dataUrl) {
@@ -485,6 +528,29 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     bgImage = "";
     $("cImg").value = "";
     $("imgStatus").textContent = "Image removed.";
+    onCreatorChange();
+  });
+
+  // ---------- Invite photo ----------
+  $("cPhoto").addEventListener("change", function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    $("photoStatus").textContent = "Processing photo...";
+    shrinkImage(file, function (dataUrl) {
+      if (!dataUrl) {
+        $("photoStatus").textContent = "That file could not be read. Try a JPG or PNG.";
+        return;
+      }
+      photoImage = dataUrl;
+      $("photoStatus").textContent = "Photo set.";
+      onCreatorChange();
+    });
+  });
+
+  $("clearPhoto").addEventListener("click", function () {
+    photoImage = "";
+    $("cPhoto").value = "";
+    $("photoStatus").textContent = "Photo removed.";
     onCreatorChange();
   });
 
