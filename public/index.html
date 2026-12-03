@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hangout Invite</title>
+<style>
+:root{--bg:#ff8fab;--fg:#222222;--btn:#ffffff;--btnfg:#222222;}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;transition:background .3s}
+.card{max-width:520px;width:100%}
+h1{font-size:clamp(1.7rem,6vw,2.6rem);margin:.3em 0;color:var(--fg)}
+.msg{font-size:1.15rem;white-space:pre-wrap;color:var(--fg)}
+.btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:28px;min-height:80px;position:relative}
+button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor:pointer;background:var(--btn);color:var(--btnfg);box-shadow:0 4px 12px rgba(0,0,0,.2);font-family:inherit}
+#no{transition:transform .2s ease}
+.hidden{display:none !important}
+.creator{background:rgba(255,255,255,.85);color:#222;padding:20px;border-radius:16px;margin-top:28px;text-align:left}
+.creator h2{margin:0 0 8px;text-align:center;font-size:1.3rem}
+.creator label{display:block;margin:12px 0 4px;font-weight:600;font-size:.95rem}
+.creator input,.creator textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #0003;font-size:1rem;font-family:inherit}
+.creator input[type=color]{height:44px;padding:4px;cursor:pointer}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.make{width:100%;margin-top:18px;background:#222;color:#fff}
+#link{word-break:break-all;font-size:.85rem;margin-top:12px;color:#222}
+.stepnote{font-size:.85rem;opacity:.7;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <div id="invite">
+    <!-- Screen 1: Yes / No -->
+    <div id="scr1">
+      <h1 id="q1"></h1>
+      <p class="msg" id="msg1"></p>
+      <div class="btns">
+        <button id="yes">Yes</button>
+        <button id="no">No</button>
+      </div>
+    </div>
+
+    <!-- Screen 2: choose the place -->
+    <div id="scr2" class="hidden">
+      <h1 id="q2"></h1>
+      <div class="btns" id="placeBtns"></div>
+    </div>
+
+    <!-- Screen 3: final -->
+    <div id="scr3" class="hidden">
+      <h1 id="q3"></h1>
+      <p class="msg" id="msg3"></p>
+    </div>
+  </div>
+
+  <div id="creator" class="creator">
+    <h2>Create your invite</h2>
+
+    <label for="cQ1">Screen 1 question</label>
+    <input id="cQ1" value="Want to hang out? 😊">
+    <label for="cMsg1">Screen 1 message</label>
+    <textarea id="cMsg1" rows="2">Hey! I was thinking we could hang out. Would you like that?</textarea>
+
+    <label for="cQ2">Screen 2 question</label>
+    <input id="cQ2" value="Where should we go?">
+    <label for="cPlaces">Screen 2 choices (separate with commas)</label>
+    <input id="cPlaces" value="Park, Restaurant">
+
+    <label for="cQ3">Screen 3 heading (after she chooses)</label>
+    <input id="cQ3" value="Perfect! 🎉">
+    <label for="cMsg3">Screen 3 message ({place} is replaced with her choice)</label>
+    <textarea id="cMsg3" rows="2">See you at the {place} soon!</textarea>
+
+    <div class="row">
+      <div><label for="cBg">Background</label><input type="color" id="cBg" value="#ff8fab"></div>
+      <div><label for="cFg">Text colour</label><input type="color" id="cFg" value="#222222"></div>
+      <div><label for="cBtn">Button colour</label><input type="color" id="cBtn" value="#ffffff"></div>
+      <div><label for="cBtnFg">Button text colour</label><input type="color" id="cBtnFg" value="#222222"></div>
+    </div>
+
+    <button class="make" id="make">Make my link</button>
+    <p id="link"></p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+
+  const DEFAULTS = {
+    q1: "Want to hang out? 😊",
+    msg1: "Hey! I was thinking we could hang out. Would you like that?",
+    q2: "Where should we go?",
+    places: "Park, Restaurant",
+    q3: "Perfect! 🎉",
+    msg3: "See you at the {place} soon!",
+    bg: "#ff8fab",
+    fg: "#222222",
+    btn: "#ffffff",
+    btnFg: "#222222"
+  };
+
+  const NO_LINES = [
+    "Are you sure? 🥺",
+    "Think again...",
+    "Wrong button 😜",
+    "Last chance!",
+    "Okay, the No button is broken now 😂"
+  ];
+
+  let noCount = 0;
+  let inviteMode = false;
+  let config = DEFAULTS;
+
+  function getCreatorConfig() {
+    return {
+      q1: $("cQ1").value,
+      msg1: $("cMsg1").value,
+      q2: $("cQ2").value,
+      places: $("cPlaces").value,
+      q3: $("cQ3").value,
+      msg3: $("cMsg3").value,
+      bg: $("cBg").value,
+      fg: $("cFg").value,
+      btn: $("cBtn").value,
+      btnFg: $("cBtnFg").value
+    };
+  }
+
+  function setCreatorFields(c) {
+    $("cQ1").value = c.q1;
+    $("cMsg1").value = c.msg1;
+    $("cQ2").value = c.q2;
+    $("cPlaces").value = c.places;
+    $("cQ3").value = c.q3;
+    $("cMsg3").value = c.msg3;
+    $("cBg").value = c.bg;
+    $("cFg").value = c.fg;
+    $("cBtn").value = c.btn;
+    $("cBtnFg").value = c.btnFg;
+  }
+
+  function showScreen(n) {
+    $("scr1").classList.toggle("hidden", n !== 1);
+    $("scr2").classList.toggle("hidden", n !== 2);
+    $("scr3").classList.toggle("hidden", n !== 3);
+  }
+
+  function placeList(c) {
+    return c.places.split(",").map(s => s.trim()).filter(Boolean);
+  }
+
+  function renderInvite(c) {
+    const root = document.documentElement.style;
+    root.setProperty("--bg", c.bg);
+    root.setProperty("--fg", c.fg);
+    root.setProperty("--btn", c.btn);
+    root.setProperty("--btnfg", c.btnFg);
+
+    $("q1").textContent = c.q1;
+    $("msg1").textContent = c.msg1;
+    $("q2").textContent = c.q2;
+
+    const wrap = $("placeBtns");
+    wrap.innerHTML = "";
+    placeList(c).forEach(function (place) {
+      const b = document.createElement("button");
+      b.textContent = place;
+      b.addEventListener("click", function () {
+        $("q3").textContent = c.q3;
+        $("msg3").textContent = c.msg3.split("{place}").join(place.toLowerCase());
+        showScreen(3);
+      });
+      wrap.appendChild(b);
+    });
+
+    noCount = 0;
+    $("no").textContent = "No";
+    $("no").style.transform = "";
+    showScreen(1);
+  }
+
+  function dodge() {
+    const x = (Math.random() - 0.5) * 220;
+    const y = (Math.random() - 0.5) * 100;
+    $("no").style.transform = "translate(" + x + "px, " + y + "px)";
+  }
+
+  function encode(c) {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(c))));
+  }
+
+  function decode(s) {
+    return JSON.parse(decodeURIComponent(escape(atob(s))));
+  }
+
+  // Screen 1 buttons
+  $("no").addEventListener("pointerenter", dodge);
+  $("no").addEventListener("click", function (e) {
+    e.preventDefault();
+    noCount++;
+    $("no").textContent = NO_LINES[Math.min(noCount - 1, NO_LINES.length - 1)];
+    dodge();
+  });
+  $("yes").addEventListener("click", function () {
+    showScreen(2);
+  });
+
+  // Creator: live preview and link
+  ["cQ1", "cMsg1", "cQ2", "cPlaces", "cQ3", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg"].forEach(function (id) {
+    $(id).addEventListener("input", function () {
+      if (!inviteMode) renderInvite(getCreatorConfig());
+    });
+  });
+
+  $("make").addEventListener("click", function () {
+    const c = getCreatorConfig();
+    const base = location.href.split("#")[0];
+    $("link").textContent = base + "#" + encode(c);
+  });
+
+  // Start
+  const hash = location.hash.slice(1);
+  if (hash) {
+    try {
+      config = Object.assign({}, DEFAULTS, decode(hash));
+      inviteMode = true;
+    } catch (err) {
+      inviteMode = false;
+    }
+  }
+
+  if (inviteMode) {
+    $("creator").classList.add("hidden");
+  } else {
+    setCreatorFields(DEFAULTS);
+    config = DEFAULTS;
+  }
+  renderInvite(config);
+})();
+</script>
+</body>
+</html>
