@@ -56,6 +56,10 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 #link{word-break:break-all;font-size:.85rem;margin-top:12px;color:#222}
 #warn{font-size:.85rem;color:#a00;margin-top:8px}
 #imgStatus{font-size:.85rem;margin-top:6px;opacity:.8}
+.share{margin-top:14px;padding-top:4px;border-top:1px solid #0002}
+.sharebtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sbtn{flex:1;min-width:90px;font-size:.95rem;padding:10px 12px;background:#222;color:#fff;box-shadow:none}
+#shareStatus{font-size:.85rem;margin-top:8px;opacity:.85}
 </style>
 </head>
 <body>
@@ -165,6 +169,19 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     <button class="make" id="make">Make my link</button>
     <p id="warn"></p>
     <p id="link"></p>
+
+    <div id="shareBox" class="share hidden">
+      <h3>Share the invite</h3>
+      <label for="shareText">Message to send with the link</label>
+      <textarea id="shareText" rows="3"></textarea>
+      <div class="sharebtns">
+        <button type="button" class="sbtn" id="shWa">WhatsApp</button>
+        <button type="button" class="sbtn" id="shIg">Instagram</button>
+        <button type="button" class="sbtn" id="shTt">TikTok</button>
+        <button type="button" class="sbtn" id="shCopy">Copy</button>
+      </div>
+      <p id="shareStatus"></p>
+    </div>
   </div>
 
 </div>
@@ -435,10 +452,51 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     const base = location.href.split("#")[0];
     const full = base + "#" + encode(c);
     $("link").textContent = full;
+    showShare(full);
     $("warn").textContent = full.length > LINK_WARN_LEN
       ? "This link is very long because of the image. Some apps may cut it off; try a smaller image or remove it."
       : "";
   });
+
+  // Share box
+  function showShare(link) {
+    $("shareText").value = "Hey! I made you a little invite 😊 Open it here: " + link;
+    $("shareBox").classList.remove("hidden");
+    $("shareStatus").textContent = "";
+  }
+
+  function copyShareText() {
+    const box = $("shareText");
+    box.select();
+    box.setSelectionRange(0, box.value.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(box.value).then(function () {
+        $("shareStatus").textContent = "Copied! Paste it into the chat.";
+      }, function () {
+        $("shareStatus").textContent = ok ? "Copied! Paste it into the chat." : "Could not copy. Select the text and copy it yourself.";
+      });
+    } else {
+      $("shareStatus").textContent = ok ? "Copied! Paste it into the chat." : "Could not copy. Select the text and copy it yourself.";
+    }
+    return ok;
+  }
+
+  $("shWa").addEventListener("click", function () {
+    window.open("https://wa.me/?text=" + encodeURIComponent($("shareText").value), "_blank");
+  });
+  $("shIg").addEventListener("click", function () {
+    copyShareText();
+    $("shareStatus").textContent += " Opening Instagram. Paste it into the message.";
+    window.open("https://www.instagram.com/direct/inbox/", "_blank");
+  });
+  $("shTt").addEventListener("click", function () {
+    copyShareText();
+    $("shareStatus").textContent += " Opening TikTok. Paste it into the message.";
+    window.open("https://www.tiktok.com/messages", "_blank");
+  });
+  $("shCopy").addEventListener("click", copyShareText);
 
   // Start
   const hash = location.hash.slice(1);
