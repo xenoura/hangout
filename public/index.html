@@ -7,7 +7,8 @@
 <style>
 :root{--bg:#ff8fab;--fg:#222222;--btn:#ffffff;--btnfg:#222222;}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;transition:background .3s}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background-color:var(--bg);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;transition:background-color .3s}
+body.has-image{background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed}
 .card{max-width:520px;width:100%}
 h1{font-size:clamp(1.7rem,6vw,2.6rem);margin:.3em 0;color:var(--fg)}
 .msg{font-size:1.15rem;white-space:pre-wrap;color:var(--fg)}
@@ -15,15 +16,25 @@ h1{font-size:clamp(1.7rem,6vw,2.6rem);margin:.3em 0;color:var(--fg)}
 button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor:pointer;background:var(--btn);color:var(--btnfg);box-shadow:0 4px 12px rgba(0,0,0,.2);font-family:inherit}
 #no{transition:transform .2s ease}
 .hidden{display:none !important}
+
+/* Question styles: text (plain), box (rounded rectangle), circle (round badge) */
+.qs-text{}
+.qs-box{display:inline-block;border:3px solid var(--fg);border-radius:16px;padding:10px 22px;max-width:100%}
+.qs-circle{display:inline-flex;align-items:center;justify-content:center;width:min(70vw,300px);aspect-ratio:1/1;height:auto;border:3px solid var(--fg);border-radius:50%;padding:24px;margin:0 auto}
+.qs-circle h1{margin:0}
+
 .creator{background:rgba(255,255,255,.85);color:#222;padding:20px;border-radius:16px;margin-top:28px;text-align:left}
 .creator h2{margin:0 0 8px;text-align:center;font-size:1.3rem}
 .creator label{display:block;margin:12px 0 4px;font-weight:600;font-size:.95rem}
-.creator input,.creator textarea{width:100%;padding:10px;border-radius:10px;border:1px solid #0003;font-size:1rem;font-family:inherit}
+.creator input,.creator textarea,.creator select{width:100%;padding:10px;border-radius:10px;border:1px solid #0003;font-size:1rem;font-family:inherit;background:#fff}
 .creator input[type=color]{height:44px;padding:4px;cursor:pointer}
+.creator input[type=file]{padding:6px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .make{width:100%;margin-top:18px;background:#222;color:#fff}
+.clear{margin-top:8px;background:#fff;color:#222;box-shadow:none;border:1px solid #0003;font-size:.95rem;padding:8px 16px}
 #link{word-break:break-all;font-size:.85rem;margin-top:12px;color:#222}
-.stepnote{font-size:.85rem;opacity:.7;margin-top:18px}
+#warn{font-size:.85rem;color:#a00;margin-top:8px}
+#imgStatus{font-size:.85rem;margin-top:6px;opacity:.8}
 </style>
 </head>
 <body>
@@ -32,7 +43,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   <div id="invite">
     <!-- Screen 1: Yes / No -->
     <div id="scr1">
-      <h1 id="q1"></h1>
+      <div id="qwrap1"><h1 id="q1"></h1></div>
       <p class="msg" id="msg1"></p>
       <div class="btns">
         <button id="yes">Yes</button>
@@ -42,13 +53,13 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 
     <!-- Screen 2: choose the place -->
     <div id="scr2" class="hidden">
-      <h1 id="q2"></h1>
+      <div id="qwrap2"><h1 id="q2"></h1></div>
       <div class="btns" id="placeBtns"></div>
     </div>
 
     <!-- Screen 3: final -->
     <div id="scr3" class="hidden">
-      <h1 id="q3"></h1>
+      <div id="qwrap3"><h1 id="q3"></h1></div>
       <p class="msg" id="msg3"></p>
     </div>
   </div>
@@ -71,14 +82,27 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     <label for="cMsg3">Screen 3 message ({place} is replaced with her choice)</label>
     <textarea id="cMsg3" rows="2">See you at the {place} soon!</textarea>
 
+    <label for="cQStyle">Question style (applies to all questions)</label>
+    <select id="cQStyle">
+      <option value="text">Plain text</option>
+      <option value="box">Box</option>
+      <option value="circle">Circle</option>
+    </select>
+
     <div class="row">
-      <div><label for="cBg">Background</label><input type="color" id="cBg" value="#ff8fab"></div>
+      <div><label for="cBg">Background colour</label><input type="color" id="cBg" value="#ff8fab"></div>
       <div><label for="cFg">Text colour</label><input type="color" id="cFg" value="#222222"></div>
       <div><label for="cBtn">Button colour</label><input type="color" id="cBtn" value="#ffffff"></div>
       <div><label for="cBtnFg">Button text colour</label><input type="color" id="cBtnFg" value="#222222"></div>
     </div>
 
+    <label for="cImg">Background image (optional, one image)</label>
+    <input type="file" id="cImg" accept="image/*">
+    <button class="clear" id="clearImg" type="button">Remove image</button>
+    <p id="imgStatus"></p>
+
     <button class="make" id="make">Make my link</button>
+    <p id="warn"></p>
     <p id="link"></p>
   </div>
 
@@ -98,7 +122,9 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     bg: "#ff8fab",
     fg: "#222222",
     btn: "#ffffff",
-    btnFg: "#222222"
+    btnFg: "#222222",
+    qStyle: "text",
+    bgImg: ""
   };
 
   const NO_LINES = [
@@ -109,9 +135,13 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     "Okay, the No button is broken now 😂"
   ];
 
+  const MAX_IMG_SIDE = 1000;   // px, keeps the link short
+  const LINK_WARN_LEN = 60000; // characters; very long links can get cut off in messengers
+
   let noCount = 0;
   let inviteMode = false;
   let config = DEFAULTS;
+  let bgImage = "";            // data URL of the chosen image, or ""
 
   function getCreatorConfig() {
     return {
@@ -124,7 +154,9 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
       bg: $("cBg").value,
       fg: $("cFg").value,
       btn: $("cBtn").value,
-      btnFg: $("cBtnFg").value
+      btnFg: $("cBtnFg").value,
+      qStyle: $("cQStyle").value,
+      bgImg: bgImage
     };
   }
 
@@ -139,6 +171,9 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("cFg").value = c.fg;
     $("cBtn").value = c.btn;
     $("cBtnFg").value = c.btnFg;
+    $("cQStyle").value = c.qStyle;
+    bgImage = c.bgImg || "";
+    $("imgStatus").textContent = bgImage ? "Image set." : "";
   }
 
   function showScreen(n) {
@@ -151,12 +186,29 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     return c.places.split(",").map(s => s.trim()).filter(Boolean);
   }
 
+  function applyQuestionStyle(style) {
+    ["qwrap1", "qwrap2", "qwrap3"].forEach(function (id) {
+      const el = $(id);
+      el.className = "qs-" + (style === "box" || style === "circle" ? style : "text");
+    });
+  }
+
   function renderInvite(c) {
     const root = document.documentElement.style;
     root.setProperty("--bg", c.bg);
     root.setProperty("--fg", c.fg);
     root.setProperty("--btn", c.btn);
     root.setProperty("--btnfg", c.btnFg);
+
+    if (c.bgImg) {
+      document.body.style.backgroundImage = "url('" + c.bgImg + "')";
+      document.body.classList.add("has-image");
+    } else {
+      document.body.style.backgroundImage = "";
+      document.body.classList.remove("has-image");
+    }
+
+    applyQuestionStyle(c.qStyle);
 
     $("q1").textContent = c.q1;
     $("msg1").textContent = c.msg1;
@@ -195,6 +247,26 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     return JSON.parse(decodeURIComponent(escape(atob(s))));
   }
 
+  // Shrink the chosen image so the link stays a reasonable length
+  function shrinkImage(file, done) {
+    const reader = new FileReader();
+    reader.onload = function () {
+      const img = new Image();
+      img.onload = function () {
+        const scale = Math.min(1, MAX_IMG_SIDE / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        done(canvas.toDataURL("image/jpeg", 0.75));
+      };
+      img.onerror = function () { done(null); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { done(null); };
+    reader.readAsDataURL(file);
+  }
+
   // Screen 1 buttons
   $("no").addEventListener("pointerenter", dodge);
   $("no").addEventListener("click", function (e) {
@@ -207,17 +279,45 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     showScreen(2);
   });
 
-  // Creator: live preview and link
-  ["cQ1", "cMsg1", "cQ2", "cPlaces", "cQ3", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg"].forEach(function (id) {
+  // Creator: live preview
+  ["cQ1", "cMsg1", "cQ2", "cPlaces", "cQ3", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg", "cQStyle"].forEach(function (id) {
     $(id).addEventListener("input", function () {
       if (!inviteMode) renderInvite(getCreatorConfig());
     });
   });
 
+  // Creator: background image
+  $("cImg").addEventListener("change", function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    $("imgStatus").textContent = "Processing image...";
+    shrinkImage(file, function (dataUrl) {
+      if (!dataUrl) {
+        $("imgStatus").textContent = "That file could not be read. Try a JPG or PNG.";
+        return;
+      }
+      bgImage = dataUrl;
+      $("imgStatus").textContent = "Image set.";
+      renderInvite(getCreatorConfig());
+    });
+  });
+
+  $("clearImg").addEventListener("click", function () {
+    bgImage = "";
+    $("cImg").value = "";
+    $("imgStatus").textContent = "Image removed.";
+    renderInvite(getCreatorConfig());
+  });
+
+  // Creator: link
   $("make").addEventListener("click", function () {
     const c = getCreatorConfig();
     const base = location.href.split("#")[0];
-    $("link").textContent = base + "#" + encode(c);
+    const full = base + "#" + encode(c);
+    $("link").textContent = full;
+    $("warn").textContent = full.length > LINK_WARN_LEN
+      ? "This link is very long because of the image. Some apps may cut it off; try a smaller image or remove it."
+      : "";
   });
 
   // Start
