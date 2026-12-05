@@ -13,11 +13,11 @@ module.exports = async (req, res) => {
     return json(res, 200, { title: rows[0].title, config: rows[0].config });
   }
 
-  // Everything below needs a logged-in account, and only touches that account's invites
+  // Login is optional: it is only needed to see and manage your saved invites
   const user = await currentUser(req);
-  if (!user) return json(res, 401, { error: "Log in first" });
 
   if (req.method === "GET") {
+    if (!user) return json(res, 401, { error: "Log in to see your saved invites" });
     const rows = await sql`SELECT id, title, updated_at FROM invites
                            WHERE user_id = ${user.id} ORDER BY updated_at DESC`;
     return json(res, 200, { invites: rows });
@@ -31,20 +31,25 @@ module.exports = async (req, res) => {
     const text = JSON.stringify(body.config);
     if (text.length > MAX_CONFIG_CHARS) return json(res, 413, { error: "The image is too large. Use a smaller one." });
 
+    // Changing an existing invite needs the owner to be logged in
     if (body.id) {
+      if (!user) return json(res, 401, { error: "Log in to change a saved invite" });
       const rows = await sql`UPDATE invites SET title = ${title}, config = ${text}::jsonb, updated_at = now()
                              WHERE id = ${String(body.id)} AND user_id = ${user.id} RETURNING id`;
       if (!rows.length) return json(res, 404, { error: "Invite not found" });
       return json(res, 200, { id: rows[0].id });
     }
 
+    // New invite: works with or without login. Without login, user_id stays empty.
     const newInvite = newId();
+    const ownerId = user ? user.id : null;
     await sql`INSERT INTO invites (id, user_id, title, config)
-              VALUES (${newInvite}, ${user.id}, ${title}, ${text}::jsonb)`;
+              VALUES (${newInvite}, ${ownerId}, ${title}, ${text}::jsonb)`;
     return json(res, 200, { id: newInvite });
   }
 
   if (req.method === "DELETE" && id) {
+    if (!user) return json(res, 401, { error: "Log in to delete an invite" });
     await sql`DELETE FROM invites WHERE id = ${id} AND user_id = ${user.id}`;
     return json(res, 200, { ok: true });
   }

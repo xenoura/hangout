@@ -33,3 +33,6 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 );
 
 CREATE INDEX IF NOT EXISTS login_attempts_email_idx ON login_attempts(email, attempted_at);
+
+-- Added later: invites can be created without an account (user_id may be empty)
+ALTER TABLE invites ALTER COLUMN user_id DROP NOT NULL;

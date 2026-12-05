@@ -714,8 +714,8 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   $("save").addEventListener("click", async function () {
     $("saveMsg").textContent = "";
     $("warn").textContent = "";
-    if (!loggedIn) {
-      $("saveMsg").textContent = "Log in or sign up first to save your invite.";
+    if (!loggedIn && currentId) {
+      $("saveMsg").textContent = "Log in to change a saved invite.";
       return;
     }
     const config = getCreatorConfig();
@@ -730,7 +730,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("editing").textContent = "Editing: " + config.title;
     $("saveMsg").textContent = "Saved! This link stays the same, even when you edit the invite.";
     showShare(link);
-    await loadInviteList();
+    if (loggedIn) await loadInviteList();
   });
 
   // ---------- Start ----------
