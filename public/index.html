@@ -916,18 +916,14 @@ body.has-image .stage{background-color:transparent}
     showOnly($("scr1"));
   }
 
-  function dodge() {
-    const x = (Math.random() - 0.5) * 220;
-    const y = (Math.random() - 0.5) * 100;
-    $("no").style.transform = "translate(" + x + "px, " + y + "px)";
-  }
-
-  $("no").addEventListener("pointerenter", dodge);
+  // "Não" is a real answer: it goes to a short closing screen and is recorded
   $("no").addEventListener("click", function (e) {
     e.preventDefault();
-    noCount++;
-    $("no").textContent = NO_LINES[Math.min(noCount - 1, NO_LINES.length - 1)];
-    dodge();
+    if (curCfg) picks.push({ q: curCfg.q1, a: "Não" });
+    $("q3").textContent = "Tudo bem 🙂";
+    $("msg3").textContent = "Sem stress, obrigado por responderes.";
+    showOnly($("scr3"));
+    if (inviteMode) track("finish", picks.slice());
   });
   $("yes").addEventListener("click", function () {
     if (curCfg) picks.push({ q: curCfg.q1, a: "Sim" });
