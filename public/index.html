@@ -1104,8 +1104,27 @@ body.has-image .stage{background-color:transparent}
   $("addOpts").addEventListener("click", function () { addExtra("options"); });
   $("addText").addEventListener("click", function () { addExtra("text"); });
 
-  $("resetTemplate").addEventListener("click", function () {
-    if (!confirm("Repor o modelo base? Vais perder os textos, opções e ecrãs que escreveste.")) return;
+  // Two taps instead of a browser confirm box (browsers can block those)
+  function armed(btn, label, onConfirm) {
+    if (btn.dataset.armed !== "1") {
+      btn.dataset.armed = "1";
+      btn.dataset.label = btn.textContent;
+      btn.textContent = label;
+      setTimeout(function () {
+        if (btn.dataset.armed === "1") { btn.dataset.armed = ""; btn.textContent = btn.dataset.label; }
+      }, 4000);
+      return;
+    }
+    btn.dataset.armed = "";
+    btn.textContent = btn.dataset.label;
+    onConfirm();
+  }
+
+  $("resetTemplate").addEventListener("click", function (e) {
+    const btn = e.currentTarget;
+    armed(btn, "Tocar outra vez para repor", doReset);
+  });
+  function doReset() {
     setCreatorFields(Object.assign({}, DEFAULTS, {
       title: $("cTitle").value,
       bgImg: bgImage,
@@ -1113,7 +1132,7 @@ body.has-image .stage{background-color:transparent}
     }));
     renderInvite(getCreatorConfig());
     goStep(0);
-  });
+  }
 
   // ---------- Images ----------
   function shrinkImage(file, done) {
@@ -1244,9 +1263,9 @@ body.has-image .stage{background-color:transparent}
 
   async function regenerateResults(id) {
     const r = await api("/api/invites", "POST", { id: id, results: true });
-    if (!r.ok) { alert(r.data.error || "Não foi possível criar o link."); return; }
+    if (!r.ok) { setAuthMessage(r.data.error || "Não foi possível criar o link."); return; }
     const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "respostas.html#" + r.data.results;
-    window.prompt("Link das respostas. É temporário (30 dias). Copia-o agora:", url);
+    setAuthMessage("Link das respostas (é temporário, 30 dias). Copia-o agora: " + url);
   }
 
   function copyShareText() {
@@ -1381,7 +1400,9 @@ body.has-image .stage{background-color:transparent}
       del.type = "button";
       del.className = "btn danger small";
       del.textContent = "Apagar";
-      del.addEventListener("click", function () { deleteInvite(inv.id, inv.title); });
+      del.addEventListener("click", function (e) {
+        armed(e.currentTarget, "Tocar outra vez para apagar", function () { deleteInvite(inv.id, inv.title); });
+      });
       const resBtn = document.createElement("button");
       resBtn.type = "button";
       resBtn.className = "btn small";
@@ -1410,7 +1431,6 @@ body.has-image .stage{background-color:transparent}
   }
 
   async function deleteInvite(id, title) {
-    if (!confirm("Apagar \"" + title + "\"? O link deixa de funcionar.")) return;
     const r = await api("/api/invites?id=" + encodeURIComponent(id), "DELETE");
     if (!r.ok) { setAuthMessage(r.data.error || "Não foi possível apagar."); return; }
     if (currentId === id) {
