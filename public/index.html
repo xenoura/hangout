@@ -237,7 +237,6 @@ body.has-image .stage{background-color:transparent}
 
   <!-- Invite view: used by the preview and by the shared link -->
   <div id="invite" class="stage-wrap" style="display:none"></div>
-  <button type="button" id="songMute" class="song-mute hidden">Silenciar</button>
 
   <!-- ===== Criar ===== -->
   <section class="panel active creator-wrap" id="panel-criar" role="tabpanel">
@@ -681,35 +680,6 @@ body.has-image .stage{background-color:transparent}
   function applyLayout(id, style) { $(id).className = "qs-" + safeStyle(style); }
 
   function safeColor(v, d) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d; }
-  let songApi = null, songController = null, songUri = "", songScriptAdded = false;
-  let songPlaying = false, pageTouched = false;
-  // Browsers only allow sound after a tap on the page, so the song starts at the first tap
-  function tryPlay() {
-    if (!inviteMode || !songController || songPlaying || !pageTouched) return;
-    try { songController.play(); songPlaying = true; } catch (e) {}
-    updateSongButton();
-  }
-  function updateSongButton() {
-    $("songMute").textContent = songPlaying ? "Silenciar" : "Tocar música";
-  }
-  document.addEventListener("pointerdown", function () { pageTouched = true; tryPlay(); });
-  $("songMute").addEventListener("click", function () {
-    if (!inviteMode || !songController) return;
-    if (songPlaying) { try { songController.pause(); } catch (e) {} songPlaying = false; }
-    else { try { songController.play(); } catch (e) {} songPlaying = true; }
-    updateSongButton();
-  });
-  window.onSpotifyIframeApiReady = function (api) { songApi = api; mountSong(); };
-  function mountSong() {
-    const box = $("songBox");
-    if (!songApi || !songUri) return;
-    box.innerHTML = "";
-    songController = null;
-    songApi.createController(box, { uri: songUri, width: "100%", height: 152 }, function (ctrl) {
-      songController = ctrl;
-      tryPlay();
-    });
-  }
   function spotifyEmbed(v) {
     const m = typeof v === "string" && /^https:\/\/open\.spotify\.com\/(intl-[a-z]{2}\/)?(track|album|playlist|episode)\/[A-Za-z0-9]{10,40}(\?[^\s]*)?$/.exec(v);
     if (!m) return "";
@@ -746,28 +716,20 @@ body.has-image .stage{background-color:transparent}
       stage.classList.remove("has-bg");
     }
 
-    // Background song: the Spotify player is controlled by the page and starts on the final screen
     const songBox = $("songBox");
     const embed = spotifyEmbed(c.song);
-    songUri = embed ? "spotify:" + embed.split("/")[4] + ":" + embed.split("/")[5] : "";
-    songController = null;
-    songPlaying = false;
     songBox.innerHTML = "";
     if (embed) {
+      const frame = document.createElement("iframe");
+      frame.src = embed;
+      frame.title = "Música do Spotify";
+      frame.loading = "lazy";
+      frame.allow = "encrypted-media";
+      frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      songBox.appendChild(frame);
       songBox.classList.remove("hidden");
-      if (inviteMode) $("songMute").classList.remove("hidden");
-      updateSongButton();
-      if (!songScriptAdded) {
-        songScriptAdded = true;
-        const s = document.createElement("script");
-        s.src = "https://open.spotify.com/embed/iframe-api/v1";
-        s.async = true;
-        document.head.appendChild(s);
-      }
-      mountSong();
     } else {
       songBox.classList.add("hidden");
-      $("songMute").classList.add("hidden");
     }
 
     const photo = $("photo1");
