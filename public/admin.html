@@ -14,20 +14,26 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
 .sub{color:var(--text-2);margin:0 0 24px;font-size:15px}
 .card{background:var(--surface);border:1px solid var(--hairline);border-radius:20px;padding:24px}
-.chart{display:flex;align-items:flex-end;gap:6px;height:220px;border-bottom:1px solid var(--hairline);padding-bottom:0}
-.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;background:none;border:0;cursor:pointer;padding:0;color:inherit;font:inherit}
-.col .bar{width:100%;max-width:28px;background:var(--accent);border-radius:6px 6px 0 0;min-height:2px;transition:height .35s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.total{font-size:15px;color:var(--text-2);margin:0 0 16px}
+
+/* Chart: one column per day, scrolls sideways on small screens */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -8px;padding:0 8px}
+.chart{display:flex;height:240px;min-width:100%}
+.col{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.area{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--hairline)}
+.bar{width:16px;background:var(--accent);border-radius:6px 6px 0 0;min-height:3px;transition:height .35s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .col.zero .bar{background:var(--hairline)}
-.col[aria-pressed="true"] .bar{opacity:.65}
-.nums{display:flex;gap:6px;margin-top:8px}
-.nums div{flex:1;min-width:0;text-align:center;font-size:12px;color:var(--text-2);line-height:1.2}
-.nums b{display:block;font-size:14px;color:var(--text);font-weight:600}
+.col[aria-pressed="true"] .bar{opacity:.55;outline:2px solid var(--accent);outline-offset:2px}
+.num{height:28px;display:flex;align-items:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.col.zero .num{color:var(--text-2);font-weight:400}
+.date{height:20px;font-size:11px;color:var(--text-2);white-space:nowrap;line-height:20px}
+.col:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
 .day-list{margin-top:24px}
 .day-list h2{font-size:17px;font-weight:600;margin:0 0 12px}
 .user{padding:10px 0;border-bottom:1px solid var(--hairline);font-size:15px;word-break:break-all}
 .user:last-child{border-bottom:0}
 .msg{padding:24px;text-align:center;color:var(--text-2)}
-.total{font-size:15px;color:var(--text-2);margin:0 0 16px}
 </style>
 </head>
 <body>
@@ -50,7 +56,7 @@ h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
     });
   }
 
-  // Build the last 30 days so days with no entries still show up
+  // The last n days as YYYY-MM-DD in Lisbon time
   function lastDays(n) {
     const out = [];
     const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit" });
@@ -76,17 +82,16 @@ h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
     totalEl.textContent = total + (total === 1 ? " entrada" : " entradas") + " nos últimos 30 dias";
     card.appendChild(totalEl);
 
+    const scroll = document.createElement("div");
+    scroll.className = "scroll";
     const chart = document.createElement("div");
     chart.className = "chart";
-    const nums = document.createElement("div");
-    nums.className = "nums";
+    scroll.appendChild(chart);
+
     const listBox = document.createElement("div");
     listBox.className = "day-list";
 
-    let selected = null;
-
     function showDay(d, btn) {
-      selected = d.day;
       Array.from(chart.children).forEach(function (c) { c.setAttribute("aria-pressed", c === btn ? "true" : "false"); });
       const people = d.emails.length
         ? d.emails.map(function (e) { return '<div class="user">' + esc(e) + "</div>"; }).join("")
@@ -99,26 +104,43 @@ h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
       col.type = "button";
       col.className = "col" + (d.count === 0 ? " zero" : "");
       col.setAttribute("aria-pressed", "false");
-      col.title = d.day + ": " + d.count;
+      col.setAttribute("aria-label", d.day + ": " + d.count + (d.count === 1 ? " pessoa" : " pessoas"));
+
+      const area = document.createElement("div");
+      area.className = "area";
       const bar = document.createElement("div");
       bar.className = "bar";
-      bar.style.height = (d.count / max * 100) + "%";
-      col.appendChild(bar);
+      bar.style.height = Math.max(d.count / max * 100, d.count ? 0 : 0) + "%";
+      area.appendChild(bar);
+
+      const num = document.createElement("div");
+      num.className = "num";
+      num.textContent = d.count;
+
+      // Show a date every 5 days (and the last one) so the row stays readable
+      const date = document.createElement("div");
+      date.className = "date";
+      if (i % 5 === 0 || i === days.length - 1) {
+        const parts = d.day.split("-");
+        date.textContent = parts[2] + "/" + parts[1];
+      }
+
+      col.appendChild(area);
+      col.appendChild(num);
+      col.appendChild(date);
       col.addEventListener("click", function () { showDay(d, col); });
       chart.appendChild(col);
-
-      const n = document.createElement("div");
-      n.innerHTML = "<b>" + d.count + "</b>" + (i % 5 === 0 || i === days.length - 1 ? esc(d.day.slice(5)) : "");
-      nums.appendChild(n);
     });
 
-    card.appendChild(chart);
-    card.appendChild(nums);
+    card.appendChild(scroll);
     card.appendChild(listBox);
+    // Start with the most recent days in view
+    scroll.scrollLeft = scroll.scrollWidth;
 
-    // Open the most recent day that has entries, or today
-    const lastWithEntries = days.slice().reverse().find(function (d) { return d.count > 0; }) || days[days.length - 1];
-    showDay(lastWithEntries, chart.children[days.indexOf(lastWithEntries)]);
+    // Open the most recent day that has entries, or the last day
+    let idx = days.length - 1;
+    for (let i = days.length - 1; i >= 0; i--) { if (days[i].count > 0) { idx = i; break; } }
+    showDay(days[idx], chart.children[idx]);
   }
 
   fetch("/api/admin-stats", { credentials: "same-origin" })
