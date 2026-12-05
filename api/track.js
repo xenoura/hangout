@@ -24,5 +24,16 @@ module.exports = async (req, res) => {
             WHERE i.id = ${id}
               AND NOT EXISTS (SELECT 1 FROM invite_events e
                               WHERE e.invite_id = i.id AND e.visitor_id = ${visitor} AND e.event = ${event})`;
+
+  if (event === "finish" && Array.isArray(body.answers)) {
+    const list = body.answers.slice(0, 60).map(function (x) {
+      return { q: String((x && x.q) || "").slice(0, 200), a: String((x && x.a) || "").slice(0, 200) };
+    });
+    if (list.length) {
+      await sql`INSERT INTO invite_answers (invite_id, visitor_id, answers)
+                SELECT i.id, ${visitor}, ${JSON.stringify(list)}::jsonb FROM invites i WHERE i.id = ${id}
+                ON CONFLICT (invite_id, visitor_id) DO NOTHING`;
+    }
+  }
   return json(res, 200, { ok: true });
 };

@@ -85,3 +85,15 @@ CREATE INDEX IF NOT EXISTS site_visits_created_idx ON site_visits(created_at);
 
 -- Added later: IP of each visit (shown in the admin dashboard, deleted after 30 days)
 ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS ip TEXT;
+
+-- Added later: answers and the results link (expires after 30 days)
+ALTER TABLE invites ADD COLUMN IF NOT EXISTS results_hash TEXT;
+ALTER TABLE invites ADD COLUMN IF NOT EXISTS results_expires TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS invite_answers (
+  id         BIGSERIAL PRIMARY KEY,
+  invite_id  TEXT NOT NULL REFERENCES invites(id) ON DELETE CASCADE,
+  visitor_id TEXT NOT NULL,
+  answers    JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (invite_id, visitor_id)
+);

@@ -412,6 +412,15 @@ body.has-image .stage{background-color:transparent}
           <p class="status err" id="warn"></p>
           <div class="link-box hidden" id="linkBox"><span id="link"></span></div>
 
+          <div id="resultsBox" class="share-box hidden">
+            <label class="lbl" for="resultsLink">Link para ver as respostas</label>
+            <textarea id="resultsLink" rows="2" readonly></textarea>
+            <p class="msg" id="resultsWarn"></p>
+            <div class="sharebtns">
+              <button type="button" class="btn secondary" id="copyResults">Copiar link das respostas</button>
+            </div>
+          </div>
+
           <div id="shareBox" class="share-box hidden">
             <label class="lbl" for="shareText">Mensagem para enviar</label>
             <textarea id="shareText" rows="3"></textarea>
@@ -503,6 +512,8 @@ body.has-image .stage{background-color:transparent}
   const STYLE_LABELS = { text: "Texto simples", box: "Caixa", circle: "Círculo", star: "Estrela", ticket: "Bilhete", sticky: "Nota adesiva", bubble: "Balão", heart: "Coração", ribbon: "Fita", neon: "Néon", polaroid: "Polaroid" };
 
   let noCount = 0;
+  let curCfg = null; // config of the invite being answered
+  let picks = [];    // what the visitor picked, in order
   let inviteMode = false;
   let bgImage = "";
   let photoImage = "";
@@ -730,12 +741,13 @@ body.has-image .stage{background-color:transparent}
     let lastPlace = "";
 
     function next(i, place) {
+      picks.push({ q: i === 0 ? c.q2 : extras[i - 1].q, a: place || "Continuar" });
       if (place) lastPlace = place;
       if (i + 1 < flow.length) { showOnly(flow[i + 1]); return; }
       $("q3").textContent = c.q3;
       $("msg3").textContent = c.msg3.split("{place}").join(lastPlace.toLowerCase());
       showOnly($("scr3"));
-      if (inviteMode) track("finish");
+      if (inviteMode) track("finish", picks.slice());
     }
 
     flow.forEach(function (el, i) {
@@ -748,6 +760,8 @@ body.has-image .stage{background-color:transparent}
       }
     });
 
+    curCfg = c;
+    picks = [];
     noCount = 0;
     $("no").textContent = "Não";
     $("no").style.transform = "";
@@ -767,7 +781,10 @@ body.has-image .stage{background-color:transparent}
     $("no").textContent = NO_LINES[Math.min(noCount - 1, NO_LINES.length - 1)];
     dodge();
   });
-  $("yes").addEventListener("click", function () { showOnly($("scr2")); });
+  $("yes").addEventListener("click", function () {
+    if (curCfg) picks.push({ q: curCfg.q1, a: "Sim" });
+    showOnly($("scr2"));
+  });
 
   // ---------- Live preview ----------
   // Hide the choices box in the creator when screen 2 is text-only
@@ -1091,10 +1108,12 @@ body.has-image .stage{background-color:transparent}
     }
   }
 
-  function track(event) {
+  function track(event, answers) {
     const id = new URLSearchParams(location.search).get("i");
     if (!id) return;
-    api("/api/track", "POST", { id: id, visitor: getVisitorId(), event: event });
+    const body = { id: id, visitor: getVisitorId(), event: event };
+    if (answers) body.answers = answers;
+    api("/api/track", "POST", body);
   }
 
   // ---------- Share ----------
@@ -1104,6 +1123,31 @@ body.has-image .stage{background-color:transparent}
     $("shareText").value = "Olá! Fiz-te um convite 😊 Abre aqui: " + link;
     $("shareBox").classList.remove("hidden");
     $("shareStatus").textContent = "";
+  }
+
+  // Link for the creator to read the answers (shown once, expires after 30 days)
+  function showResults(url) {
+    $("resultsLink").value = url;
+    $("resultsWarn").textContent = "Guarda este link. É temporário: o convite e o link das respostas ficam ativos 30 dias e depois são apagados.";
+    $("resultsBox").classList.remove("hidden");
+  }
+
+  $("copyResults").addEventListener("click", function () {
+    const box = $("resultsLink");
+    box.select();
+    const done = function () { $("resultsWarn").textContent = "Link copiado."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(box.value).then(done, function () { try { document.execCommand("copy"); done(); } catch (e) {} });
+    } else {
+      try { document.execCommand("copy"); done(); } catch (e) {}
+    }
+  });
+
+  async function regenerateResults(id) {
+    const r = await api("/api/invites", "POST", { id: id, results: true });
+    if (!r.ok) { alert(r.data.error || "Não foi possível criar o link."); return; }
+    const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "respostas.html#" + r.data.results;
+    window.prompt("Link das respostas. É temporário (30 dias). Copia-o agora:", url);
   }
 
   function copyShareText() {
@@ -1187,6 +1231,7 @@ body.has-image .stage{background-color:transparent}
     setCreatorFields(DEFAULTS);
     $("linkBox").classList.add("hidden");
     $("shareBox").classList.add("hidden");
+    $("resultsBox").classList.add("hidden");
     $("saveMsg").textContent = "";
     renderInvite(getCreatorConfig());
     goStep(0);
@@ -1238,6 +1283,12 @@ body.has-image .stage{background-color:transparent}
       del.className = "btn danger small";
       del.textContent = "Apagar";
       del.addEventListener("click", function () { deleteInvite(inv.id, inv.title); });
+      const resBtn = document.createElement("button");
+      resBtn.type = "button";
+      resBtn.className = "btn small";
+      resBtn.textContent = "Respostas";
+      resBtn.addEventListener("click", function () { regenerateResults(inv.id); });
+      actions.appendChild(resBtn);
       actions.appendChild(edit);
       actions.appendChild(del);
       row.appendChild(main);
@@ -1297,6 +1348,7 @@ body.has-image .stage{background-color:transparent}
       ? "Guardado na tua conta. O link fica sempre igual, mesmo que edites o convite."
       : "Link pronto! Envia-o. Não precisas de conta.";
     showShare(link);
+    if (r.data.results) showResults(location.origin + location.pathname.replace(/[^/]*$/, "") + "respostas.html#" + r.data.results);
     if (loggedIn) await loadInviteList();
   });
 
