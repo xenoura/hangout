@@ -228,7 +228,8 @@ body.has-image .stage{background-color:transparent}
 .env-back { top:0; z-index:1; }
 .env-front { bottom:0; z-index:3; }
 .env-flap { top:0; z-index:4; transform-origin:top center; transition:transform .8s ease .2s, opacity .4s ease .9s; }
-.env-letter { position:absolute; left:20%; right:20%; top:40%; bottom:17%; z-index:2; background:#fff; border:6px solid #3d3d3d; border-radius:10px; display:flex; align-items:center; justify-content:center; transition:transform 1s cubic-bezier(.2,.8,.2,1) .5s; }
+.env-letter { position:absolute; left:20%; right:20%; top:40%; bottom:17%; z-index:2; background:#fff; border:6px solid #3d3d3d; border-radius:10px; display:flex; align-items:center; justify-content:center; opacity:0; transition:transform 1s cubic-bezier(.2,.8,.2,1) .5s, opacity .3s ease .5s; }
+.envelope.open .env-letter { opacity:1; }
 .env-heart { width:42%; height:auto; fill:#d977d3; }
 .envelope.open .env-flap { transform:rotateX(180deg); opacity:0; }
 .envelope.open .env-letter { transform:translateY(-58%); }
