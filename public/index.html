@@ -234,6 +234,12 @@ body.has-image .stage{background-color:transparent}
 .envelope.open .env-flap { transform:rotateX(180deg); opacity:0; }
 .envelope.open .env-letter { transform:translateY(-58%); }
 .env-btn { min-height:48px; padding:0 28px; border:0; border-radius:999px; background:var(--accent,#0a84ff); color:#fff; font:600 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; cursor:pointer; }
+.tpl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin:8px 0 20px; }
+.tpl { background:var(--surface); color:var(--text); border:1px solid var(--hairline); border-radius:14px; padding:12px; text-align:left; cursor:pointer; min-height:44px; font:inherit; }
+.tpl:active { transform:scale(.98); }
+.tpl b { display:block; font-size:15px; margin:6px 0 2px; }
+.tpl span { font-size:13px; color:var(--text-2,#6e6e73); }
+.tpl i { display:block; width:22px; height:22px; border-radius:50%; border:1px solid var(--hairline); }
 .song-float { position:fixed; left:16px; right:16px; bottom:16px; z-index:60; background:var(--surface); border:1px solid var(--hairline); border-radius:16px; padding:6px; box-sizing:border-box; box-shadow:0 8px 24px rgba(0,0,0,.2); }
 .song-float.hidden { display:none; }
 .song-float iframe { width:100%; border:0; border-radius:12px; display:block; }
@@ -277,7 +283,8 @@ body.has-image .stage{background-color:transparent}
   <section class="panel active creator-wrap" id="panel-criar" role="tabpanel">
     <h1 class="title">Criar convite</h1>
     <p class="subtitle">Escolhe o texto, as formas e as cores. Depois gera o link para enviar.</p>
-    <button class="btn secondary small" id="resetTemplate" type="button" style="margin-bottom:16px">Repor modelo base</button>
+    <div class="tpl-grid" id="tplGrid" aria-label="Modelos prontos"></div>
+    <div hidden><button class="btn secondary small" id="resetTemplate" type="button">Repor modelo base</button></div>
 
     <div class="grid split">
       <div class="preview-sticky">
@@ -552,6 +559,44 @@ body.has-image .stage{background-color:transparent}
     type2: "options",
     extra: []
   };
+
+  // Ready-made invites. Each one fills the creator; the title and any images are kept.
+  const TEMPLATES = {"sair": {"name": "Sair com amigos", "desc": "O modelo base de sempre", "color": "#ff8fab", "config": {}}, "carta": {"name": "Carta de amor", "desc": "Uma carta com um coração", "color": "#ffd6e7", "config": {"q1": "Posso escrever-te uma coisa?", "q1Style": "heart", "msg1": "Tenho uma coisa para te dizer.", "type1": "text", "q2": "Queres ler?", "q2Style": "sticky", "type2": "text", "places": [], "q3": "Gosto muito de ti 💕", "q3Style": "heart", "msg3": "Espero que também gostes de mim.", "bg": "#ffd6e7", "fg": "#5a1a3a", "btn": "#e0245e", "btnFg": "#ffffff"}}, "jantar-romantico": {"name": "Jantar romântico", "desc": "Só vocês os dois", "color": "#1c1c1e", "config": {"q1": "Queres jantar comigo?", "q1Style": "bubble", "msg1": "Só nós os dois. Aceitas?", "q2": "Onde?", "q2Style": "box", "places": ["Restaurante italiano", "Sushi", "Tasca com vinho"], "q3": "Marcado! 🍷", "q3Style": "neon", "msg3": "Reserva para as 20h no {place}.", "bg": "#1c1c1e", "fg": "#f5f5f7", "btn": "#c0392b", "btnFg": "#ffffff"}}, "cafe-passeio": {"name": "Café ou passeio", "desc": "Um convite leve", "color": "#fdf6e3", "config": {"q1": "Queres tomar um café?", "q1Style": "ticket", "msg1": "Ou um passeio, se preferires 😊", "q2": "Onde preferes?", "q2Style": "box", "places": ["Café", "Jardim", "Miradouro"], "q3": "Combinado ☕", "q3Style": "bubble", "msg3": "Vamos ao {place} então.", "bg": "#fdf6e3", "fg": "#3b2f2f", "btn": "#8b5e3c", "btnFg": "#ffffff"}}, "jantar-familia": {"name": "Jantar de família", "desc": "Em casa dos meus pais", "color": "#f4e9dc", "config": {"q1": "Vens jantar a casa dos meus pais?", "q1Style": "box", "msg1": "Faço uma comida boa, prometo.", "q2": "Que dia te dá jeito?", "q2Style": "sticky", "places": ["Sábado", "Domingo"], "q3": "Até lá! 🥘", "q3Style": "box", "msg3": "Vou dizer à minha mãe que vens.", "bg": "#f4e9dc", "fg": "#2d2a26", "btn": "#4b6a4f", "btnFg": "#ffffff"}}, "festa": {"name": "Festa ou sair à noite", "desc": "Música e boa companhia", "color": "#ff3d7f", "config": {"q1": "Vamos a uma festa?", "q1Style": "star", "msg1": "Música, dança e boa companhia 🎶", "q2": "Que tipo de festa?", "q2Style": "neon", "places": ["Bar", "Discoteca", "Concerto"], "q3": "Bora! 🎉", "q3Style": "ribbon", "msg3": "Vemo-nos no {place} à noite.", "bg": "#ff3d7f", "fg": "#ffffff", "btn": "#ffe600", "btnFg": "#1d1d1f"}}, "so-texto": {"name": "Só texto", "desc": "Ecrãs só com texto", "color": "#ffffff", "config": {"q1": "Tenho uma coisa para te perguntar.", "q1Style": "text", "msg1": "Lê com calma 🙂", "type1": "text", "q2": "Queres sair comigo?", "q2Style": "text", "type2": "text", "places": [], "q3": "Obrigado por leres! 💛", "q3Style": "text", "msg3": "Já sabes a resposta: sim!", "bg": "#ffffff", "fg": "#1d1d1f", "btn": "#1d1d1f", "btnFg": "#ffffff"}}, "ano-novo": {"name": "Festa de Ano Novo", "desc": "Contagem decrescente juntos", "color": "#0b0b2b", "config": {"q1": "Passamos a passagem de ano juntos?", "q1Style": "neon", "msg1": "Contagem decrescente comigo? 🎆", "q2": "Onde?", "q2Style": "star", "places": ["Em casa", "Com amigos", "Na rua"], "q3": "Contagem decrescente! 🎆", "q3Style": "neon", "msg3": "Vemo-nos às 23h55 {place}.", "bg": "#0b0b2b", "fg": "#ffffff", "btn": "#ffd60a", "btnFg": "#0b0b2b"}}};
+  function applyTemplate(key) {
+    const t = TEMPLATES[key];
+    if (!t) return;
+    const c = Object.assign({}, DEFAULTS, t.config, {
+      title: $("cTitle").value,
+      bgImg: bgImage,
+      photoImg: photoImage,
+      extra: []
+    });
+    setCreatorFields(c);
+    renderInvite(getCreatorConfig());
+    goStep(0);
+  }
+  function renderTemplates() {
+    const grid = $("tplGrid");
+    grid.innerHTML = "";
+    Object.keys(TEMPLATES).forEach(function (key) {
+      const t = TEMPLATES[key];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tpl";
+      const dot = document.createElement("i");
+      dot.style.background = t.color;
+      const name = document.createElement("b");
+      name.textContent = t.name;
+      const desc = document.createElement("span");
+      desc.textContent = t.desc;
+      b.appendChild(dot);
+      b.appendChild(name);
+      b.appendChild(desc);
+      b.addEventListener("click", function () { applyTemplate(key); });
+      grid.appendChild(b);
+    });
+  }
+  renderTemplates();
 
   const STYLES = ["text", "box", "circle", "star", "ticket", "sticky", "bubble", "heart", "ribbon", "neon", "polaroid"];
   const NO_LINES = ["Tens a certeza? 🥺", "Pensa melhor...", "Botão errado 😜", "Última oportunidade!", "O botão Não avariou 😂"];
