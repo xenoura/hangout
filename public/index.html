@@ -198,6 +198,11 @@ body.has-image .stage{background-color:transparent}
 .sharebtns .btn{min-width:0}
 
 .extra-card{margin-top:16px}
+.wiz{margin-top:16px}
+#stepLabel{font-size:14px;font-weight:600;color:var(--text-2)}
+.wiz-bar{height:4px;border-radius:2px;background:var(--hairline);overflow:hidden;margin:8px 0 12px}
+#stepFill{display:block;height:100%;width:0;background:var(--accent);transition:width .3s var(--ease-spring)}
+.wiz .btn-row{margin-top:0}
 .progress{position:absolute;left:16px;bottom:16px;width:min(180px,45%);text-align:left;margin:0}
 .bar{height:4px;border-radius:2px;background:color-mix(in srgb,var(--invite-fg) 18%,transparent);overflow:hidden}
 #barFill{display:block;height:100%;width:0;background:var(--invite-fg);transition:width .35s var(--ease-spring)}
@@ -762,7 +767,10 @@ body.has-image .stage{background-color:transparent}
 
   function onCreatorChange() {
     syncCreatorTypes();
-    if (!inviteMode) renderInvite(getCreatorConfig());
+    if (!inviteMode) {
+      renderInvite(getCreatorConfig());
+      focusPreview(step);
+    }
   }
 
   ["cTitle", "cQ1", "cQ1Style", "cType1", "cMsg1", "cQ2", "cQ2Style", "cType2", "cQ3", "cQ3Style", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg"].forEach(function (id) {
@@ -949,6 +957,7 @@ body.has-image .stage{background-color:transparent}
     } else if (t.classList.contains("x-remove-screen")) {
       t.closest(".extra-card").remove();
       renumberExtras();
+      goStep(step);
       onCreatorChange();
     }
   });
@@ -961,6 +970,7 @@ body.has-image .stage{background-color:transparent}
       : { q: "Pergunta", style: "text", type: "options", places: ["Opção 1", "Opção 2"] });
     $("extraWrap").appendChild(card);
     renumberExtras();
+    goStep(pageEls().indexOf(card));
     card.querySelector(".x-q").focus();
     onCreatorChange();
   }
@@ -976,6 +986,7 @@ body.has-image .stage{background-color:transparent}
       photoImg: photoImage
     }));
     renderInvite(getCreatorConfig());
+    goStep(0);
   });
 
   // ---------- Images ----------
@@ -1168,6 +1179,7 @@ body.has-image .stage{background-color:transparent}
     $("shareBox").classList.add("hidden");
     $("saveMsg").textContent = "";
     renderInvite(getCreatorConfig());
+    goStep(0);
     showTab("criar");
   });
 
@@ -1233,6 +1245,7 @@ body.has-image .stage{background-color:transparent}
     const link = location.origin + location.pathname + "?i=" + id;
     showShare(link);
     renderInvite(getCreatorConfig());
+    goStep(0);
     showTab("criar");
   }
 
@@ -1277,6 +1290,65 @@ body.has-image .stage{background-color:transparent}
     if (loggedIn) await loadInviteList();
   });
 
+  // ---------- Wizard: one screen per page ----------
+  let step = 0;
+
+  // Pages in order: name, screen 1, screen 2, extra screens, final, colours, generate link
+  function pageEls() {
+    return [
+      $("cTitle").closest(".card"),
+      $("cQ1").closest(".card"),
+      $("cQ2").closest(".card")
+    ].concat(Array.from($("extraWrap").querySelectorAll(".extra-card")))
+     .concat([$("cQ3").closest(".card"), $("cBg").closest(".card"), $("save").closest(".card")]);
+  }
+
+  // Shows in the preview the screen that the page is about; the last page shows the whole invite
+  function focusPreview(i) {
+    const total = pageEls().length;
+    const finalIdx = total - 3;
+    let target;
+    if (i === 2) target = $("scr2");
+    else if (i >= 3 && i < finalIdx) target = document.querySelectorAll("#previewStage .extra-screen")[i - 3];
+    else if (i === finalIdx) target = $("scr3");
+    else target = $("scr1");
+    showOnly(target || $("scr1"));
+  }
+
+  function goStep(i) {
+    const pages = pageEls();
+    step = Math.max(0, Math.min(pages.length - 1, i));
+    pages.forEach(function (p, k) { p.classList.toggle("hidden", k !== step); });
+    $("stepLabel").textContent = (step + 1) + " de " + pages.length + " · " + stepName(step, pages.length);
+    $("stepFill").style.width = ((step + 1) / pages.length * 100) + "%";
+    $("prevStep").disabled = step === 0;
+    $("nextStep").classList.toggle("hidden", step === pages.length - 1);
+    focusPreview(step);
+  }
+
+  function stepName(i, total) {
+    if (i === 0) return "Nome do convite";
+    if (i === 1) return "Ecrã 1";
+    if (i === 2) return "Ecrã 2";
+    if (i === total - 3) return "Ecrã final";
+    if (i === total - 2) return "Cores e fundo";
+    if (i === total - 1) return "Rever e gerar link";
+    return "Ecrã " + i;
+  }
+
+  function setupWizard() {
+    const footer = $("addOpts").closest(".card");
+    footer.classList.add("wiz");
+    const nav = document.createElement("div");
+    nav.innerHTML = '<div id="stepLabel"></div><div class="wiz-bar"><span id="stepFill"></span></div>' +
+      '<div class="btn-row"><button type="button" class="btn secondary" id="prevStep">Anterior</button>' +
+      '<button type="button" class="btn" id="nextStep">Seguinte</button></div>';
+    footer.insertBefore(nav, footer.firstChild);
+    footer.parentElement.appendChild(footer);
+    $("prevStep").addEventListener("click", function () { goStep(step - 1); });
+    $("nextStep").addEventListener("click", function () { goStep(step + 1); });
+  }
+
   // ---------- Start ----------
   const sharedId = new URLSearchParams(location.search).get("i");
 
@@ -1303,8 +1375,10 @@ body.has-image .stage{background-color:transparent}
       track("open");
     });
   } else {
+    setupWizard();
     setCreatorFields(DEFAULTS);
     renderInvite(getCreatorConfig());
+    goStep(0);
     refreshAccount();
   }
 })();
