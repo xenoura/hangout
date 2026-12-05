@@ -219,6 +219,8 @@ body.has-image .stage{background-color:transparent}
 }
 .song-box iframe { width:100%; height:152px; border:0; border-radius:12px; margin-top:12px; }
 .song-box.hidden { display:none; }
+.song-mute { position:fixed; right:16px; bottom:16px; z-index:50; min-height:44px; padding:0 18px; border:0; border-radius:999px; background:var(--surface); color:var(--text); font:600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-shadow:0 2px 12px rgba(0,0,0,.2); cursor:pointer; }
+.song-mute.hidden { display:none; }
 </style>
 </head>
 <body>
@@ -679,6 +681,23 @@ body.has-image .stage{background-color:transparent}
 
   function safeColor(v, d) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d; }
   let songApi = null, songController = null, songUri = "", songScriptAdded = false;
+  let songPlaying = false, pageTouched = false;
+  // Browsers only allow sound after a tap on the page, so the song starts at the first tap
+  function tryPlay() {
+    if (!songController || songPlaying || !pageTouched) return;
+    try { songController.play(); songPlaying = true; } catch (e) {}
+    updateSongButton();
+  }
+  function updateSongButton() {
+    $("songMute").textContent = songPlaying ? "Silenciar" : "Tocar música";
+  }
+  document.addEventListener("pointerdown", function () { pageTouched = true; tryPlay(); });
+  $("songMute").addEventListener("click", function () {
+    if (!songController) return;
+    if (songPlaying) { try { songController.pause(); } catch (e) {} songPlaying = false; }
+    else { try { songController.play(); } catch (e) {} songPlaying = true; }
+    updateSongButton();
+  });
   window.onSpotifyIframeApiReady = function (api) { songApi = api; mountSong(); };
   function mountSong() {
     const box = $("songBox");
@@ -687,6 +706,7 @@ body.has-image .stage{background-color:transparent}
     songController = null;
     songApi.createController(box, { uri: songUri, width: "100%", height: 152 }, function (ctrl) {
       songController = ctrl;
+      tryPlay();
     });
   }
   function spotifyEmbed(v) {
@@ -730,9 +750,12 @@ body.has-image .stage{background-color:transparent}
     const embed = spotifyEmbed(c.song);
     songUri = embed ? "spotify:" + embed.split("/")[4] + ":" + embed.split("/")[5] : "";
     songController = null;
+    songPlaying = false;
     songBox.innerHTML = "";
     if (embed) {
       songBox.classList.remove("hidden");
+      $("songMute").classList.remove("hidden");
+      updateSongButton();
       if (!songScriptAdded) {
         songScriptAdded = true;
         const s = document.createElement("script");
@@ -743,6 +766,7 @@ body.has-image .stage{background-color:transparent}
       mountSong();
     } else {
       songBox.classList.add("hidden");
+      $("songMute").classList.add("hidden");
     }
 
     const photo = $("photo1");
@@ -799,7 +823,6 @@ body.has-image .stage{background-color:transparent}
       $("q3").textContent = c.q3;
       $("msg3").textContent = c.msg3.split("{place}").join(lastPlace.toLowerCase());
       showOnly($("scr3"));
-      if (songController) { try { songController.play(); } catch (e) {} }
       if (inviteMode) track("finish", picks.slice());
     }
 
@@ -1562,5 +1585,6 @@ body.has-image .stage{background-color:transparent}
   });
 })();
 </script>
+<button type="button" id="songMute" class="song-mute hidden">Silenciar</button>
 </body>
 </html>
