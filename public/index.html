@@ -231,6 +231,7 @@ body.has-image .stage{background-color:transparent}
   <section class="panel active creator-wrap" id="panel-criar" role="tabpanel">
     <h1 class="title">Criar convite</h1>
     <p class="subtitle">Escolhe o texto, as formas e as cores. Depois gera o link para enviar.</p>
+    <button class="btn secondary small" id="resetTemplate" type="button" style="margin-bottom:16px">Repor modelo base</button>
 
     <div class="grid split">
       <div class="preview-sticky">
@@ -291,6 +292,13 @@ body.has-image .stage{background-color:transparent}
             </select>
           </div>
           <div class="field">
+            <label class="lbl" for="cType1">Tipo de ecrã</label>
+            <select id="cType1" class="input">
+              <option value="options">Com botões Sim / Não</option>
+              <option value="text">Só texto (botão Continuar)</option>
+            </select>
+          </div>
+          <div class="field">
             <label class="lbl" for="cMsg1">Mensagem</label>
             <textarea id="cMsg1" rows="2">Pensei que podíamos sair. Queres?</textarea>
           </div>
@@ -319,6 +327,13 @@ body.has-image .stage{background-color:transparent}
             </select>
           </div>
           <div class="field">
+            <label class="lbl" for="cType2">Tipo de ecrã</label>
+            <select id="cType2" class="input">
+              <option value="options">Com opções</option>
+              <option value="text">Só texto (botão Continuar)</option>
+            </select>
+          </div>
+          <div class="field x-opts-field">
             <label class="lbl">Opções</label>
             <div id="placesWrap"></div>
             <button class="add-choice" id="addPlace" type="button">+ Adicionar opção</button>
@@ -468,6 +483,8 @@ body.has-image .stage{background-color:transparent}
     btnFg: "#1d1d1f",
     bgImg: "",
     photoImg: "",
+    type1: "options",
+    type2: "options",
     extra: []
   };
 
@@ -571,6 +588,8 @@ body.has-image .stage{background-color:transparent}
       btnFg: $("cBtnFg").value,
       bgImg: bgImage,
       photoImg: photoImage,
+      type1: $("cType1").value === "text" ? "text" : "options",
+      type2: $("cType2").value === "text" ? "text" : "options",
       extra: getExtraConfig()
     };
   }
@@ -592,7 +611,10 @@ body.has-image .stage{background-color:transparent}
     $("cBtnFg").value = c.btnFg;
     bgImage = c.bgImg || "";
     photoImage = c.photoImg || "";
+    $("cType1").value = c.type1 === "text" ? "text" : "options";
+    $("cType2").value = c.type2 === "text" ? "text" : "options";
     renderExtraCards(c.extra || []);
+    syncCreatorTypes();
     $("imgStatus").textContent = bgImage ? "Fundo definido." : "";
     $("photoStatus").textContent = photoImage ? "Foto definida." : "";
   }
@@ -654,6 +676,10 @@ body.has-image .stage{background-color:transparent}
     $("msg1").textContent = c.msg1;
     $("q2").textContent = c.q2;
 
+    const text1 = c.type1 === "text";
+    $("yes").textContent = text1 ? "Continuar" : "Sim";
+    $("no").classList.toggle("hidden", text1);
+
     // Extra question screens go between screen 2 and the final screen
     document.querySelectorAll("#previewStage .extra-screen").forEach(function (el) { el.remove(); });
     const extras = (Array.isArray(c.extra) ? c.extra : []).slice(0, MAX_SCREENS);
@@ -695,7 +721,8 @@ body.has-image .stage{background-color:transparent}
 
     flow.forEach(function (el, i) {
       const wrap = i === 0 ? $("placeBtns") : el.querySelector(".btns");
-      if (i > 0 && extras[i - 1].type === "text") {
+      const isText = i === 0 ? c.type2 === "text" : extras[i - 1].type === "text";
+      if (isText) {
         fillButtons(wrap, ["Continuar"], function () { next(i, null); });
       } else {
         fillButtons(wrap, lists[i], function (place) { next(i, place); });
@@ -724,11 +751,17 @@ body.has-image .stage{background-color:transparent}
   $("yes").addEventListener("click", function () { showOnly($("scr2")); });
 
   // ---------- Live preview ----------
+  // Hide the choices box in the creator when screen 2 is text-only
+  function syncCreatorTypes() {
+    $("placesWrap").parentElement.classList.toggle("hidden", $("cType2").value === "text");
+  }
+
   function onCreatorChange() {
+    syncCreatorTypes();
     if (!inviteMode) renderInvite(getCreatorConfig());
   }
 
-  ["cTitle", "cQ1", "cQ1Style", "cMsg1", "cQ2", "cQ2Style", "cQ3", "cQ3Style", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg"].forEach(function (id) {
+  ["cTitle", "cQ1", "cQ1Style", "cType1", "cMsg1", "cQ2", "cQ2Style", "cType2", "cQ3", "cQ3Style", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg"].forEach(function (id) {
     $(id).addEventListener("input", onCreatorChange);
     $(id).addEventListener("change", onCreatorChange);
   });
@@ -930,6 +963,16 @@ body.has-image .stage{background-color:transparent}
 
   $("addOpts").addEventListener("click", function () { addExtra("options"); });
   $("addText").addEventListener("click", function () { addExtra("text"); });
+
+  $("resetTemplate").addEventListener("click", function () {
+    if (!confirm("Repor o modelo base? Vais perder os textos, opções e ecrãs que escreveste.")) return;
+    setCreatorFields(Object.assign({}, DEFAULTS, {
+      title: $("cTitle").value,
+      bgImg: bgImage,
+      photoImg: photoImage
+    }));
+    renderInvite(getCreatorConfig());
+  });
 
   // ---------- Images ----------
   function shrinkImage(file, done) {
