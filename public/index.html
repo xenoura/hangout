@@ -219,22 +219,23 @@ body.has-image .stage{background-color:transparent}
 }
 .song-box iframe { width:100%; height:152px; border:0; border-radius:12px; margin-top:12px; }
 .song-box.hidden { display:none; }
-.envelope { position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px; padding:16px; box-sizing:border-box; transition:opacity .6s ease; }
+.envelope { position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:32px; padding:24px; box-sizing:border-box; transition:opacity .5s ease; }
 .envelope.hidden { display:none; }
-.env-stage { position:relative; width:min(260px,70vw); aspect-ratio:260 / 180; }
-.env-front, .env-flap { position:absolute; left:0; width:100%; pointer-events:none; }
-.env-front { bottom:0; height:auto; z-index:3; }
-.env-flap { top:0; height:auto; z-index:4; transform-origin:top center; transition:transform .8s ease .2s, opacity .4s ease .9s; }
+.envelope.drop { opacity:0; pointer-events:none; }
+.env-stage { position:relative; width:min(86vw,420px); aspect-ratio:260 / 180; transition:transform 1s cubic-bezier(.5,0,.8,.4); }
+.envelope.drop .env-stage { transform:translateY(120vh) rotate(8deg); }
+.env-front, .env-flap { position:absolute; left:0; width:100%; height:auto; pointer-events:none; }
+.env-front { bottom:0; z-index:3; }
+.env-flap { top:0; z-index:4; transform-origin:top center; transition:transform .8s ease .2s, opacity .4s ease .9s; }
 .env-letter { position:absolute; left:14%; right:14%; top:12%; bottom:14%; z-index:2; background:#fff; border:6px solid #3d3d3d; border-radius:10px; display:flex; align-items:center; justify-content:center; transition:transform 1s cubic-bezier(.2,.8,.2,1) .5s; }
 .env-heart { width:46%; height:auto; fill:#d977d3; }
 .envelope.open .env-flap { transform:rotateX(180deg); opacity:0; }
 .envelope.open .env-letter { transform:translateY(-58%); }
-.env-player { width:min(340px,88vw); background:var(--surface); color:var(--text); border:1px solid var(--hairline); border-radius:16px; padding:14px; box-sizing:border-box; text-align:center; }
-.env-player.hidden { display:none; }
-.env-song iframe { width:100%; height:152px; border:0; border-radius:12px; }
-.env-hint { margin:10px 0 12px; font-size:14px; color:var(--muted); }
 .env-btn { min-height:48px; padding:0 28px; border:0; border-radius:999px; background:var(--accent,#0a84ff); color:#fff; font:600 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; cursor:pointer; }
-.song-mute { position:fixed; right:16px; bottom:16px; z-index:50; min-height:44px; padding:0 18px; border:0; border-radius:999px; background:var(--surface); color:var(--text); font:600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-shadow:0 2px 12px rgba(0,0,0,.2); cursor:pointer; }
+.song-float { position:fixed; left:16px; right:16px; bottom:16px; z-index:60; background:var(--surface); border:1px solid var(--hairline); border-radius:16px; padding:6px; box-sizing:border-box; box-shadow:0 8px 24px rgba(0,0,0,.2); }
+.song-float.hidden { display:none; }
+.song-float iframe { width:100%; border:0; border-radius:12px; display:block; }
+.song-mute { position:fixed; right:16px; bottom:112px; z-index:50; min-height:44px; padding:0 18px; border:0; border-radius:999px; background:var(--surface); color:var(--text); font:600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-shadow:0 2px 12px rgba(0,0,0,.2); cursor:pointer; }
 .song-mute.hidden { display:none; }
 </style>
 </head>
@@ -264,12 +265,9 @@ body.has-image .stage{background-color:transparent}
       </svg>
     </div>
     <button id="openEnv" class="env-btn" type="button">Abrir carta</button>
-    <div id="envPlayer" class="env-player hidden">
-      <div id="envSong" class="env-song"></div>
-      <p class="env-hint">Carrega em play para ouvir.</p>
-      <button id="envGo" class="env-btn" type="button">Continuar</button>
-    </div>
   </div>
+  <div id="songFloat" class="song-float hidden"><div id="songFrame"></div></div>
+  <button id="songMute" class="song-mute hidden" type="button">Silenciar</button>
 
   <!-- ===== Criar ===== -->
   <section class="panel active creator-wrap" id="panel-criar" role="tabpanel">
@@ -300,7 +298,6 @@ body.has-image .stage{background-color:transparent}
           <div id="scr3" class="hidden" data-screen>
             <div id="qwrap3"><h1 id="q3"></h1></div>
             <p class="msg" id="msg3"></p>
-            <div id="songBox" class="song-box hidden"></div>
           </div>
         </div>
         <p class="help">Pré-visualização. É assim que ela vai ver.</p>
@@ -713,28 +710,51 @@ body.has-image .stage{background-color:transparent}
   function applyLayout(id, style) { $(id).className = "qs-" + safeStyle(style); }
 
   function safeColor(v, d) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d; }
-  // Letter with the song: the envelope opens, then the player appears
-  function showEnvelope(embed) {
-    const env = $("envelope");
-    const box = $("envSong");
+  // Letter with the song: full screen, the letter opens, the envelope drops, then the player appears
+  let songEmbed = "", songOn = false;
+  function songFrame() {
+    const f = document.createElement("iframe");
+    f.src = songEmbed;
+    f.title = "Música do Spotify";
+    f.allow = "encrypted-media";
+    f.style.height = songEmbed.indexOf("/track/") >= 0 ? "80px" : "152px";
+    f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    return f;
+  }
+  function mountSong() {
+    const box = $("songFrame");
     box.innerHTML = "";
-    const frame = document.createElement("iframe");
-    frame.src = embed;
-    frame.title = "Música do Spotify";
-    frame.allow = "encrypted-media";
-    frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-    box.appendChild(frame);
-    env.classList.remove("open", "hidden");
+    box.appendChild(songFrame());
+    songOn = true;
+    updateSongButton();
+  }
+  function unmountSong() {
+    $("songFrame").innerHTML = "";
+    songOn = false;
+    updateSongButton();
+  }
+  function updateSongButton() {
+    $("songMute").textContent = songOn ? "Silenciar" : "Tocar música";
+  }
+  function showEnvelope() {
+    const env = $("envelope");
+    env.classList.remove("open", "drop", "hidden");
     $("openEnv").classList.remove("hidden");
-    $("envPlayer").classList.add("hidden");
   }
   $("openEnv").addEventListener("click", function () {
-    $("envelope").classList.add("open");
+    const env = $("envelope");
     $("openEnv").classList.add("hidden");
-    setTimeout(function () { $("envPlayer").classList.remove("hidden"); }, 1300);
+    env.classList.add("open");
+    setTimeout(function () { env.classList.add("drop"); }, 1400);
+    setTimeout(function () {
+      env.classList.add("hidden");
+      $("songFloat").classList.remove("hidden");
+      $("songMute").classList.remove("hidden");
+      mountSong();
+    }, 2600);
   });
-  $("envGo").addEventListener("click", function () {
-    $("envelope").classList.add("hidden");
+  $("songMute").addEventListener("click", function () {
+    if (songOn) unmountSong(); else mountSong();
   });
   function spotifyEmbed(v) {
     const m = typeof v === "string" && /^https:\/\/open\.spotify\.com\/(intl-[a-z]{2}\/)?(track|album|playlist|episode)\/[A-Za-z0-9]{10,40}(\?[^\s]*)?$/.exec(v);
@@ -770,22 +790,6 @@ body.has-image .stage{background-color:transparent}
     } else {
       stage.style.backgroundImage = "";
       stage.classList.remove("has-bg");
-    }
-
-    const songBox = $("songBox");
-    const embed = spotifyEmbed(c.song);
-    songBox.innerHTML = "";
-    if (embed) {
-      const frame = document.createElement("iframe");
-      frame.src = embed;
-      frame.title = "Música do Spotify";
-      frame.loading = "lazy";
-      frame.allow = "encrypted-media";
-      frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-      songBox.appendChild(frame);
-      songBox.classList.remove("hidden");
-    } else {
-      songBox.classList.add("hidden");
     }
 
     const photo = $("photo1");
@@ -1540,8 +1544,8 @@ body.has-image .stage{background-color:transparent}
       document.querySelectorAll(".panel").forEach(function (p) { p.style.display = "none"; });
       renderInvite(Object.assign({}, DEFAULTS, r.data.config));
       track("open");
-      const letterSong = spotifyEmbed(r.data.config.song);
-      if (letterSong) showEnvelope(letterSong);
+      songEmbed = spotifyEmbed(r.data.config.song);
+      if (songEmbed) showEnvelope();
     });
   } else {
     setupWizard();
