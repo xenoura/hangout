@@ -221,15 +221,18 @@ body.has-image .stage{background-color:transparent}
 .song-box.hidden { display:none; }
 .envelope { position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px; padding:16px; box-sizing:border-box; transition:opacity .6s ease; }
 .envelope.hidden { display:none; }
-.envelope.open { opacity:0; pointer-events:none; }
-.env-body { position:relative; width:min(340px,86vw); padding:70px 14px 18px; box-sizing:border-box; background:var(--invite-bg,#ff8fab); border-radius:14px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
-.env-paper { position:relative; z-index:1; background:#fff; color:#1d1d1f; border-radius:10px; padding:16px; transition:transform .9s cubic-bezier(.2,.8,.2,1) .4s; }
-.env-title { margin:0 0 10px; font-weight:700; font-size:18px; }
-.env-hint { margin:10px 0 0; font-size:14px; color:#6e6e73; }
+.env-stage { position:relative; width:min(260px,70vw); aspect-ratio:260 / 180; }
+.env-front, .env-flap { position:absolute; left:0; width:100%; pointer-events:none; }
+.env-front { bottom:0; height:auto; z-index:3; }
+.env-flap { top:0; height:auto; z-index:4; transform-origin:top center; transition:transform .8s ease .2s, opacity .4s ease .9s; }
+.env-letter { position:absolute; left:14%; right:14%; top:12%; bottom:14%; z-index:2; background:#fff; border:6px solid #3d3d3d; border-radius:10px; display:flex; align-items:center; justify-content:center; transition:transform 1s cubic-bezier(.2,.8,.2,1) .5s; }
+.env-heart { width:46%; height:auto; fill:#d977d3; }
+.envelope.open .env-flap { transform:rotateX(180deg); opacity:0; }
+.envelope.open .env-letter { transform:translateY(-58%); }
+.env-player { width:min(340px,88vw); background:var(--surface); color:var(--text); border:1px solid var(--hairline); border-radius:16px; padding:14px; box-sizing:border-box; text-align:center; }
+.env-player.hidden { display:none; }
 .env-song iframe { width:100%; height:152px; border:0; border-radius:12px; }
-.env-flap { position:absolute; left:0; right:0; top:0; height:70px; background:var(--invite-bg,#ff8fab); clip-path:polygon(0 0,100% 0,50% 100%); transform-origin:top center; transition:transform .7s ease; z-index:2; border-radius:14px 14px 0 0; }
-.envelope.open .env-flap { transform:rotateX(180deg); }
-.envelope.open .env-paper { transform:translateY(-190px); }
+.env-hint { margin:10px 0 12px; font-size:14px; color:var(--muted); }
 .env-btn { min-height:48px; padding:0 28px; border:0; border-radius:999px; background:var(--accent,#0a84ff); color:#fff; font:600 17px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; cursor:pointer; }
 .song-mute { position:fixed; right:16px; bottom:16px; z-index:50; min-height:44px; padding:0 18px; border:0; border-radius:999px; background:var(--surface); color:var(--text); font:600 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-shadow:0 2px 12px rgba(0,0,0,.2); cursor:pointer; }
 .song-mute.hidden { display:none; }
@@ -250,15 +253,22 @@ body.has-image .stage{background-color:transparent}
   <!-- Invite view: used by the preview and by the shared link -->
   <div id="invite" class="stage-wrap" style="display:none"></div>
   <div id="envelope" class="envelope hidden">
-    <div class="env-body">
-      <div class="env-paper">
-        <p class="env-title">Tens uma carta 💌</p>
-        <div id="envSong" class="env-song"></div>
-        <p class="env-hint">Carrega em play aqui para ouvir enquanto lês.</p>
-      </div>
-      <div class="env-flap"></div>
+    <div class="env-stage">
+      <div class="env-letter"><svg class="env-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
+      <svg class="env-front" viewBox="0 0 260 180" aria-hidden="true">
+        <rect x="3" y="3" width="254" height="174" rx="14" fill="#f7f7f7" stroke="#3d3d3d" stroke-width="6"/>
+        <path d="M6 96 L130 168 L254 96" fill="none" stroke="#3d3d3d" stroke-width="6" stroke-linejoin="round"/>
+      </svg>
+      <svg class="env-flap" viewBox="0 0 260 100" aria-hidden="true">
+        <path d="M6 6 L130 92 L254 6" fill="#f7f7f7" stroke="#3d3d3d" stroke-width="6" stroke-linejoin="round"/>
+      </svg>
     </div>
     <button id="openEnv" class="env-btn" type="button">Abrir carta</button>
+    <div id="envPlayer" class="env-player hidden">
+      <div id="envSong" class="env-song"></div>
+      <p class="env-hint">Carrega em play para ouvir.</p>
+      <button id="envGo" class="env-btn" type="button">Continuar</button>
+    </div>
   </div>
 
   <!-- ===== Criar ===== -->
@@ -703,7 +713,7 @@ body.has-image .stage{background-color:transparent}
   function applyLayout(id, style) { $(id).className = "qs-" + safeStyle(style); }
 
   function safeColor(v, d) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d; }
-  // Letter with the song: the visitor taps play in the player, then opens the letter
+  // Letter with the song: the envelope opens, then the player appears
   function showEnvelope(embed) {
     const env = $("envelope");
     const box = $("envSong");
@@ -714,13 +724,17 @@ body.has-image .stage{background-color:transparent}
     frame.allow = "encrypted-media";
     frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
     box.appendChild(frame);
-    env.classList.remove("hidden");
-    env.classList.remove("open");
+    env.classList.remove("open", "hidden");
+    $("openEnv").classList.remove("hidden");
+    $("envPlayer").classList.add("hidden");
   }
   $("openEnv").addEventListener("click", function () {
-    const env = $("envelope");
-    env.classList.add("open");
-    setTimeout(function () { env.classList.add("hidden"); }, 1400);
+    $("envelope").classList.add("open");
+    $("openEnv").classList.add("hidden");
+    setTimeout(function () { $("envPlayer").classList.remove("hidden"); }, 1300);
+  });
+  $("envGo").addEventListener("click", function () {
+    $("envelope").classList.add("hidden");
   });
   function spotifyEmbed(v) {
     const m = typeof v === "string" && /^https:\/\/open\.spotify\.com\/(intl-[a-z]{2}\/)?(track|album|playlist|episode)\/[A-Za-z0-9]{10,40}(\?[^\s]*)?$/.exec(v);
