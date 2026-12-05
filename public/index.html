@@ -196,6 +196,12 @@ body.has-image .stage{background-color:transparent}
 .sharebtns .btn{min-width:0}
 
 .extra-card{margin-top:16px}
+.progress{margin-bottom:24px}
+.bar{height:4px;border-radius:2px;background:color-mix(in srgb,var(--invite-fg) 18%,transparent);overflow:hidden}
+#barFill{display:block;height:100%;width:0;background:var(--invite-fg);transition:width .35s var(--ease-spring)}
+#progressText{display:block;font-size:13px;margin-top:8px;opacity:.7}
+.add-row{display:flex;gap:8px;margin-top:8px}
+.add-row .add-choice{margin-top:0}
 .x-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .x-head .section-title{margin:0}
 .link-box{word-break:break-all;font-size:15px;color:var(--text-2);margin-top:12px;background:var(--surface-2);border-radius:var(--radius-md);padding:12px}
@@ -229,6 +235,10 @@ body.has-image .stage{background-color:transparent}
     <div class="grid split">
       <div class="preview-sticky">
         <div class="stage" id="previewStage">
+          <div class="progress">
+            <span class="bar"><span id="barFill"></span></span>
+            <small id="progressText"></small>
+          </div>
           <div id="scr1" data-screen>
             <img id="photo1" class="hidden invite-photo" alt="">
             <div id="qwrap1"><h1 id="q1"></h1></div>
@@ -317,7 +327,10 @@ body.has-image .stage{background-color:transparent}
 
         <div id="extraWrap"></div>
         <div class="card" style="margin-top:16px">
-          <button class="add-choice" id="addScreen" type="button">+ Adicionar ecrã</button>
+          <div class="add-row">
+            <button class="add-choice" id="addOpts" type="button">+ Ecrã com opções</button>
+            <button class="add-choice" id="addText" type="button">+ Ecrã só texto</button>
+          </div>
           <p class="help" id="screenCount"></p>
         </div>
 
@@ -587,9 +600,12 @@ body.has-image .stage{background-color:transparent}
   // ---------- Invite view ----------
   // Shows one screen of the invite (screens are direct children of #previewStage marked data-screen)
   function showOnly(el) {
-    document.querySelectorAll("#previewStage > [data-screen]").forEach(function (s) {
-      s.classList.toggle("hidden", s !== el);
-    });
+    const all = Array.from(document.querySelectorAll("#previewStage > [data-screen]"));
+    all.forEach(function (s) { s.classList.toggle("hidden", s !== el); });
+    const idx = all.indexOf(el);
+    const pct = Math.round(((idx + 1) / all.length) * 100);
+    $("barFill").style.width = pct + "%";
+    $("progressText").textContent = "Ecrã " + (idx + 1) + " de " + all.length + " · " + pct + "%";
   }
 
   function fillButtons(wrap, list, onPick) {
@@ -650,9 +666,15 @@ body.has-image .stage{background-color:transparent}
       const h = document.createElement("h1");
       h.textContent = x.q;
       qwrap.appendChild(h);
+      el.appendChild(qwrap);
+      if (x.type === "text") {
+        const p = document.createElement("p");
+        p.className = "msg";
+        p.textContent = x.msg || "";
+        el.appendChild(p);
+      }
       const btns = document.createElement("div");
       btns.className = "btns";
-      el.appendChild(qwrap);
       el.appendChild(btns);
       $("scr3").before(el);
       return el;
@@ -660,18 +682,24 @@ body.has-image .stage{background-color:transparent}
 
     // Flow: screen 2 -> each extra screen -> final screen
     const flow = [$("scr2")].concat(extraEls);
-    const lists = [cleanPlaces(c.places)].concat(extras.map(function (x) { return cleanPlaces(x.places); }));
+    const lists = [cleanPlaces(c.places)].concat(extras.map(function (x) { return x.type === "text" ? [] : cleanPlaces(x.places); }));
+    let lastPlace = "";
 
     function next(i, place) {
+      if (place) lastPlace = place;
       if (i + 1 < flow.length) { showOnly(flow[i + 1]); return; }
       $("q3").textContent = c.q3;
-      $("msg3").textContent = c.msg3.split("{place}").join(place.toLowerCase());
+      $("msg3").textContent = c.msg3.split("{place}").join(lastPlace.toLowerCase());
       showOnly($("scr3"));
     }
 
     flow.forEach(function (el, i) {
       const wrap = i === 0 ? $("placeBtns") : el.querySelector(".btns");
-      fillButtons(wrap, lists[i], function (place) { next(i, place); });
+      if (i > 0 && extras[i - 1].type === "text") {
+        fillButtons(wrap, ["Continuar"], function () { next(i, null); });
+      } else {
+        fillButtons(wrap, lists[i], function (place) { next(i, place); });
+      }
     });
 
     noCount = 0;
@@ -787,7 +815,47 @@ body.has-image .stage{background-color:transparent}
     pField.appendChild(addOpt);
     card.appendChild(pField);
 
+    attachTypeFields(card, x);
     return card;
+  }
+
+  // Adds the "type" selector and the text box for text-only screens
+  function attachTypeFields(card, x) {
+    const pField = card.querySelector(".x-places").parentElement;
+    pField.classList.add("x-opts-field");
+
+    const tField = document.createElement("div");
+    tField.className = "field";
+    tField.innerHTML = '<label class="lbl">Tipo de ecrã</label>';
+    const tSel = document.createElement("select");
+    tSel.className = "input x-type";
+    [["options", "Com opções"], ["text", "Só texto"]].forEach(function (pair) {
+      const o = document.createElement("option");
+      o.value = pair[0];
+      o.textContent = pair[1];
+      tSel.appendChild(o);
+    });
+    tSel.value = x.type === "text" ? "text" : "options";
+    tField.appendChild(tSel);
+
+    const mField = document.createElement("div");
+    mField.className = "field x-msg-field";
+    mField.innerHTML = '<label class="lbl">Mensagem</label>';
+    const mArea = document.createElement("textarea");
+    mArea.rows = 2;
+    mArea.className = "x-msg";
+    mArea.value = x.msg || "";
+    mField.appendChild(mArea);
+
+    card.insertBefore(tField, pField);
+    card.insertBefore(mField, pField);
+    toggleType(card);
+  }
+
+  function toggleType(card) {
+    const isText = card.querySelector(".x-type").value === "text";
+    card.querySelector(".x-msg-field").classList.toggle("hidden", !isText);
+    card.querySelector(".x-opts-field").classList.toggle("hidden", isText);
   }
 
   function renumberExtras() {
@@ -796,8 +864,10 @@ body.has-image .stage{background-color:transparent}
       card.querySelector(".x-title").textContent = "Ecrã " + (i + 3);
     });
     const full = cards.length >= MAX_SCREENS;
-    $("addScreen").disabled = full;
-    $("addScreen").textContent = full ? "Máximo de 50 ecrãs atingido" : "+ Adicionar ecrã";
+    $("addOpts").disabled = full;
+    $("addText").disabled = full;
+    $("addOpts").textContent = full ? "Máximo de 50 atingido" : "+ Ecrã com opções";
+    $("addText").textContent = full ? "Máximo de 50 atingido" : "+ Ecrã só texto";
     $("screenCount").textContent = cards.length + " de " + MAX_SCREENS + " ecrãs extra";
   }
 
@@ -814,13 +884,18 @@ body.has-image .stage{background-color:transparent}
       return {
         q: card.querySelector(".x-q").value,
         style: safeStyle(card.querySelector(".x-style").value),
+        type: card.querySelector(".x-type").value === "text" ? "text" : "options",
+        msg: card.querySelector(".x-msg").value,
         places: Array.from(card.querySelectorAll(".x-place")).map(function (i) { return i.value.trim(); }).filter(Boolean)
       };
     });
   }
 
   $("extraWrap").addEventListener("input", onCreatorChange);
-  $("extraWrap").addEventListener("change", onCreatorChange);
+  $("extraWrap").addEventListener("change", function (e) {
+    if (e.target.classList.contains("x-type")) toggleType(e.target.closest(".extra-card"));
+    onCreatorChange();
+  });
   $("extraWrap").addEventListener("click", function (e) {
     const t = e.target;
     if (t.classList.contains("x-add-opt")) {
@@ -841,15 +916,20 @@ body.has-image .stage{background-color:transparent}
     }
   });
 
-  $("addScreen").addEventListener("click", function () {
+  function addExtra(type) {
     const count = $("extraWrap").querySelectorAll(".extra-card").length;
     if (count >= MAX_SCREENS) return;
-    const card = buildExtraCard({ q: "Pergunta", style: "text", places: ["Opção 1", "Opção 2"] });
+    const card = buildExtraCard(type === "text"
+      ? { q: "Pergunta", style: "text", type: "text", msg: "Escreve aqui a mensagem." }
+      : { q: "Pergunta", style: "text", type: "options", places: ["Opção 1", "Opção 2"] });
     $("extraWrap").appendChild(card);
     renumberExtras();
     card.querySelector(".x-q").focus();
     onCreatorChange();
-  });
+  }
+
+  $("addOpts").addEventListener("click", function () { addExtra("options"); });
+  $("addText").addEventListener("click", function () { addExtra("text"); });
 
   // ---------- Images ----------
   function shrinkImage(file, done) {
