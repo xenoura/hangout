@@ -217,6 +217,8 @@ body.has-image .stage{background-color:transparent}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+.song-box iframe { width:100%; height:152px; border:0; border-radius:12px; margin-top:12px; }
+.song-box.hidden { display:none; }
 </style>
 </head>
 <body>
@@ -263,6 +265,7 @@ body.has-image .stage{background-color:transparent}
           <div id="scr3" class="hidden" data-screen>
             <div id="qwrap3"><h1 id="q3"></h1></div>
             <p class="msg" id="msg3"></p>
+            <div id="songBox" class="song-box hidden"></div>
           </div>
         </div>
         <p class="help">Pré-visualização. É assim que ela vai ver.</p>
@@ -381,6 +384,15 @@ body.has-image .stage{background-color:transparent}
           <div class="field">
             <label class="lbl" for="cMsg3">Mensagem ({place} é trocado pela escolha dela)</label>
             <textarea id="cMsg3" rows="2">Vemo-nos no {place}!</textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="margin-top:0">Música</h2>
+          <div class="field">
+            <label class="lbl" for="cSong">Link de uma música do Spotify (opcional)</label>
+            <input type="url" id="cSong" placeholder="https://open.spotify.com/track/..." maxlength="200">
+            <p class="help">Aparece no ecrã final, com o leitor do Spotify. Usa um link de faixa, álbum, playlist ou episódio.</p>
           </div>
         </div>
 
@@ -601,6 +613,7 @@ body.has-image .stage{background-color:transparent}
       q3: $("cQ3").value,
       q3Style: safeStyle($("cQ3Style").value),
       msg3: $("cMsg3").value,
+      song: $("cSong").value.trim(),
       bg: $("cBg").value,
       fg: $("cFg").value,
       btn: $("cBtn").value,
@@ -624,6 +637,7 @@ body.has-image .stage{background-color:transparent}
     $("cQ3").value = c.q3;
     $("cQ3Style").value = safeStyle(c.q3Style);
     $("cMsg3").value = c.msg3;
+    $("cSong").value = c.song || "";
     $("cBg").value = c.bg;
     $("cFg").value = c.fg;
     $("cBtn").value = c.btn;
@@ -664,6 +678,13 @@ body.has-image .stage{background-color:transparent}
   function applyLayout(id, style) { $(id).className = "qs-" + safeStyle(style); }
 
   function safeColor(v, d) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d; }
+  function spotifyEmbed(v) {
+    const m = typeof v === "string" && /^https:\/\/open\.spotify\.com\/(intl-[a-z]{2}\/)?(track|album|playlist|episode)\/[A-Za-z0-9]{10,40}(\?[^\s]*)?$/.exec(v);
+    if (!m) return "";
+    const kind = /(track|album|playlist|episode)/.exec(v)[1];
+    const id = /\/(track|album|playlist|episode)\/([A-Za-z0-9]+)/.exec(v)[2];
+    return "https://open.spotify.com/embed/" + kind + "/" + id;
+  }
   function safeImg(v) {
     return typeof v === "string" && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
   }
@@ -691,6 +712,22 @@ body.has-image .stage{background-color:transparent}
     } else {
       stage.style.backgroundImage = "";
       stage.classList.remove("has-bg");
+    }
+
+    const songBox = $("songBox");
+    songBox.innerHTML = "";
+    const embed = spotifyEmbed(c.song);
+    if (embed) {
+      const frame = document.createElement("iframe");
+      frame.src = embed;
+      frame.title = "Música do Spotify";
+      frame.loading = "lazy";
+      frame.allow = "encrypted-media";
+      frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      songBox.appendChild(frame);
+      songBox.classList.remove("hidden");
+    } else {
+      songBox.classList.add("hidden");
     }
 
     const photo = $("photo1");
@@ -800,7 +837,7 @@ body.has-image .stage{background-color:transparent}
     }
   }
 
-  ["cTitle", "cQ1", "cQ1Style", "cType1", "cMsg1", "cQ2", "cQ2Style", "cType2", "cQ3", "cQ3Style", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg"].forEach(function (id) {
+  ["cTitle", "cQ1", "cQ1Style", "cType1", "cMsg1", "cQ2", "cQ2Style", "cType2", "cQ3", "cQ3Style", "cMsg3", "cBg", "cFg", "cBtn", "cBtnFg", "cSong"].forEach(function (id) {
     $(id).addEventListener("input", onCreatorChange);
     $(id).addEventListener("change", onCreatorChange);
   });
@@ -1362,7 +1399,7 @@ body.has-image .stage{background-color:transparent}
       $("cQ1").closest(".card"),
       $("cQ2").closest(".card")
     ].concat(Array.from($("extraWrap").querySelectorAll(".extra-card")))
-     .concat([$("cQ3").closest(".card"), $("cBg").closest(".card"), $("save").closest(".card")]);
+     .concat([$("cQ3").closest(".card"), $("cSong").closest(".card"), $("cBg").closest(".card"), $("save").closest(".card")]);
   }
 
   // Shows in the preview the screen that the page is about; the last page shows the whole invite
