@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administração</title>
+<style>
+:root{--bg:#f5f5f7;--surface:#fff;--text:#1d1d1f;--text-2:#6e6e73;--hairline:rgba(0,0,0,.12);--accent:#0a84ff}
+@media (prefers-color-scheme: dark){:root{--bg:#000;--surface:#1c1c1e;--text:#f5f5f7;--text-2:#a1a1a6;--hairline:rgba(255,255,255,.16)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--text-2);margin:0 0 24px;font-size:15px}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:20px;padding:24px}
+.chart{display:flex;align-items:flex-end;gap:6px;height:220px;border-bottom:1px solid var(--hairline);padding-bottom:0}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;background:none;border:0;cursor:pointer;padding:0;color:inherit;font:inherit}
+.col .bar{width:100%;max-width:28px;background:var(--accent);border-radius:6px 6px 0 0;min-height:2px;transition:height .35s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.col.zero .bar{background:var(--hairline)}
+.col[aria-pressed="true"] .bar{opacity:.65}
+.nums{display:flex;gap:6px;margin-top:8px}
+.nums div{flex:1;min-width:0;text-align:center;font-size:12px;color:var(--text-2);line-height:1.2}
+.nums b{display:block;font-size:14px;color:var(--text);font-weight:600}
+.day-list{margin-top:24px}
+.day-list h2{font-size:17px;font-weight:600;margin:0 0 12px}
+.user{padding:10px 0;border-bottom:1px solid var(--hairline);font-size:15px;word-break:break-all}
+.user:last-child{border-bottom:0}
+.msg{padding:24px;text-align:center;color:var(--text-2)}
+.total{font-size:15px;color:var(--text-2);margin:0 0 16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Entradas</h1>
+  <p class="sub">Utilizadores que entraram nos últimos 30 dias (hora de Lisboa).</p>
+
+  <div class="card" id="card">
+    <p class="msg">A carregar...</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  const card = document.getElementById("card");
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // Build the last 30 days so days with no entries still show up
+  function lastDays(n) {
+    const out = [];
+    const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit" });
+    for (let i = n - 1; i >= 0; i--) {
+      out.push(fmt.format(new Date(Date.now() - i * 86400000)));
+    }
+    return out;
+  }
+
+  function render(data) {
+    const byDay = {};
+    data.days.forEach(function (d) { byDay[d.day] = d; });
+    const days = lastDays(30).map(function (day) {
+      const d = byDay[day];
+      return { day: day, count: d ? d.count : 0, emails: d ? d.emails : [] };
+    });
+    const max = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.count; })));
+    const total = days.reduce(function (s, d) { return s + d.count; }, 0);
+
+    card.innerHTML = "";
+    const totalEl = document.createElement("p");
+    totalEl.className = "total";
+    totalEl.textContent = total + (total === 1 ? " entrada" : " entradas") + " nos últimos 30 dias";
+    card.appendChild(totalEl);
+
+    const chart = document.createElement("div");
+    chart.className = "chart";
+    const nums = document.createElement("div");
+    nums.className = "nums";
+    const listBox = document.createElement("div");
+    listBox.className = "day-list";
+
+    let selected = null;
+
+    function showDay(d, btn) {
+      selected = d.day;
+      Array.from(chart.children).forEach(function (c) { c.setAttribute("aria-pressed", c === btn ? "true" : "false"); });
+      const people = d.emails.length
+        ? d.emails.map(function (e) { return '<div class="user">' + esc(e) + "</div>"; }).join("")
+        : '<div class="user" style="color:var(--text-2)">Ninguém entrou neste dia.</div>';
+      listBox.innerHTML = "<h2>" + esc(d.day) + " · " + d.count + (d.count === 1 ? " pessoa" : " pessoas") + "</h2>" + people;
+    }
+
+    days.forEach(function (d, i) {
+      const col = document.createElement("button");
+      col.type = "button";
+      col.className = "col" + (d.count === 0 ? " zero" : "");
+      col.setAttribute("aria-pressed", "false");
+      col.title = d.day + ": " + d.count;
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.height = (d.count / max * 100) + "%";
+      col.appendChild(bar);
+      col.addEventListener("click", function () { showDay(d, col); });
+      chart.appendChild(col);
+
+      const n = document.createElement("div");
+      n.innerHTML = "<b>" + d.count + "</b>" + (i % 5 === 0 || i === days.length - 1 ? esc(d.day.slice(5)) : "");
+      nums.appendChild(n);
+    });
+
+    card.appendChild(chart);
+    card.appendChild(nums);
+    card.appendChild(listBox);
+
+    // Open the most recent day that has entries, or today
+    const lastWithEntries = days.slice().reverse().find(function (d) { return d.count > 0; }) || days[days.length - 1];
+    showDay(lastWithEntries, chart.children[days.indexOf(lastWithEntries)]);
+  }
+
+  fetch("/api/admin-stats", { credentials: "same-origin" })
+    .then(function (r) {
+      return r.json().then(function (data) { return { ok: r.ok, data: data }; }, function () { return { ok: false, data: {} }; });
+    })
+    .then(function (r) {
+      if (!r.ok) {
+        card.innerHTML = '<p class="msg">' + esc(r.data.error || "Não foi possível carregar.") +
+          "<br>Entra com a tua conta de administrador na página principal e volta aqui.</p>";
+        return;
+      }
+      render(r.data);
+    });
+})();
+</script>
+</body>
+</html>

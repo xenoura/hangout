@@ -47,3 +47,14 @@ CREATE TABLE IF NOT EXISTS invite_events (
 );
 
 CREATE INDEX IF NOT EXISTS invite_events_invite_idx ON invite_events(invite_id, event);
+
+-- Added later: admin dashboard and entry chart
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS login_events (
+  id         BIGSERIAL PRIMARY KEY,
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS login_events_created_idx ON login_events(created_at);

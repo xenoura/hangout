@@ -28,6 +28,7 @@ module.exports = async (req, res) => {
   }
 
   await sql`DELETE FROM login_attempts WHERE email = ${email}`;
+  await sql`INSERT INTO login_events (user_id) VALUES (${user.id})`;
   await createSession(res, user.id);
   return json(res, 200, { user: { email: user.email } });
 };

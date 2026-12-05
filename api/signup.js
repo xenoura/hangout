@@ -16,6 +16,7 @@ module.exports = async (req, res) => {
   const { hash, salt } = await hashPassword(password);
   const rows = await sql`INSERT INTO users (email, password_hash, salt)
                          VALUES (${email}, ${hash}, ${salt}) RETURNING id, email`;
+  await sql`INSERT INTO login_events (user_id) VALUES (${rows[0].id})`;
   await createSession(res, rows[0].id);
   return json(res, 200, { user: { email: rows[0].email } });
 };

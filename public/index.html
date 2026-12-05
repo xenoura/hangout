@@ -421,6 +421,7 @@ body.has-image .stage{background-color:transparent}
         </div>
       </div>
     </div>
+    <div id="adSlot" class="card hidden" style="margin-top:16px;text-align:center"></div>
   </section>
 
   <!-- ===== Meus convites ===== -->
@@ -1306,6 +1307,60 @@ body.has-image .stage{background-color:transparent}
     renderInvite(getCreatorConfig());
     refreshAccount();
   }
+})();
+</script>
+<div id="consent" class="hidden" style="position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:0 auto;background:var(--surface);color:var(--text);border:1px solid var(--hairline);border-radius:16px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:50;font-size:15px">
+  <p style="margin:0 0 12px">Usamos cookies para estatísticas e, no painel de criação, para anúncios. Aceitas os anúncios?</p>
+  <div class="btn-row" style="margin-top:0"><button class="btn small" id="consentYes" type="button">Aceitar</button><button class="btn secondary small" id="consentNo" type="button">Recusar</button></div>
+</div>
+<script>
+(function () {
+  // Put your AdSense publisher ID here when you have one, e.g. "ca-pub-1234567890123456". Empty = no ads.
+  var ADSENSE_CLIENT = "";
+  var KEY = "hangoutConsent";
+  var banner = document.getElementById("consent");
+
+  function getConsent() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function setConsent(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+
+  function loadAds() {
+    var slot = document.getElementById("adSlot");
+    if (!ADSENSE_CLIENT || !slot || document.getElementById("adsScript")) return;
+    var s = document.createElement("script");
+    s.id = "adsScript";
+    s.async = true;
+    s.crossOrigin = "anonymous";
+    s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + ADSENSE_CLIENT;
+    document.head.appendChild(s);
+    var ins = document.createElement("ins");
+    ins.className = "adsbygoogle";
+    ins.style.display = "block";
+    ins.setAttribute("data-ad-client", ADSENSE_CLIENT);
+    ins.setAttribute("data-ad-format", "auto");
+    ins.setAttribute("data-full-width-responsive", "true");
+    slot.appendChild(ins);
+    slot.classList.remove("hidden");
+    window.adsbygoogle = window.adsbygoogle || [];
+    try { window.adsbygoogle.push({}); } catch (e) {}
+  }
+
+  var c = getConsent();
+  if (c) {
+    banner.classList.add("hidden");
+    if (c === "yes") loadAds();
+  } else {
+    banner.classList.remove("hidden");
+  }
+
+  document.getElementById("consentYes").addEventListener("click", function () {
+    setConsent("yes");
+    banner.classList.add("hidden");
+    loadAds();
+  });
+  document.getElementById("consentNo").addEventListener("click", function () {
+    setConsent("no");
+    banner.classList.add("hidden");
+  });
 })();
 </script>
 </body>
