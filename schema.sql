@@ -61,3 +61,6 @@ CREATE INDEX IF NOT EXISTS login_events_created_idx ON login_events(created_at);
 
 -- Added later: device and browser of each entry
 ALTER TABLE login_events ADD COLUMN IF NOT EXISTS user_agent TEXT;
+
+-- Added later: invites without an account expire after 30 days; entries are kept 30 days
+-- (the cleanup job in api/cleanup.js does the deleting once a day)
