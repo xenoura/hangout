@@ -1,315 +1,516 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>Hangout Invite</title>
 <style>
-:root{--bg:#ff8fab;--fg:#222222;--btn:#ffffff;--btnfg:#222222;}
+/* ---------- Tokens (8px scale, neutral surfaces, one accent) ---------- */
+:root{
+  --accent:#0a84ff;
+  --bg-app:#f5f5f7;
+  --surface:#ffffff;
+  --surface-2:#fbfbfd;
+  --text:#1d1d1f;
+  --text-2:#6e6e73;
+  --hairline:rgba(0,0,0,.12);
+  --danger:#d70015;
+  --radius-lg:20px;
+  --radius-md:12px;
+  --ease-spring:cubic-bezier(.2,.8,.2,1);
+  --invite-bg:#ff8fab;
+  --invite-fg:#1d1d1f;
+  --invite-btn:#ffffff;
+  --invite-btn-fg:#1d1d1f;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg-app:#000000;
+    --surface:#1c1c1e;
+    --surface-2:#2c2c2e;
+    --text:#f5f5f7;
+    --text-2:#a1a1a6;
+    --hairline:rgba(255,255,255,.16);
+    --accent:#0a84ff;
+  }
+}
+:root[data-theme="dark"]{
+  --bg-app:#000000;--surface:#1c1c1e;--surface-2:#2c2c2e;--text:#f5f5f7;--text-2:#a1a1a6;--hairline:rgba(255,255,255,.16);
+}
+
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background-color:var(--bg);color:var(--fg);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;transition:background-color .3s}
-body.has-image{background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed}
-.card{max-width:520px;width:100%}
-h1{font-size:clamp(1.7rem,6vw,2.6rem);margin:.3em 0;color:var(--fg)}
-.msg{font-size:1.15rem;white-space:pre-wrap;color:var(--fg)}
-.btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:28px;min-height:80px;position:relative}
-button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor:pointer;background:var(--btn);color:var(--btnfg);box-shadow:0 4px 12px rgba(0,0,0,.2);font-family:inherit}
-#no{transition:transform .2s ease}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  background:var(--bg-app);color:var(--text);
+  -webkit-font-smoothing:antialiased;line-height:1.47;
+}
+button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none !important}
 
-/* Question layouts */
-.qs-text{}
-.qs-box{display:inline-block;border:3px solid var(--fg);border-radius:16px;padding:10px 22px;max-width:100%}
-.qs-circle{display:flex;align-items:center;justify-content:center;width:min(70vw,300px);height:min(70vw,300px);border:3px solid var(--fg);border-radius:50%;padding:24px;margin:0 auto}
-.qs-circle h1{margin:0}
-.qs-star{display:flex;align-items:center;justify-content:center;width:min(75vw,320px);height:min(75vw,320px);margin:0 auto;background:var(--btn);color:var(--btnfg);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);padding:40px}
-.qs-star h1{margin:0;color:var(--btnfg)}
-.qs-ticket{display:inline-block;background:var(--btn);color:var(--btnfg);padding:22px 40px;border-radius:12px;-webkit-mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
-.qs-ticket h1{margin:0;color:var(--btnfg)}
-.qs-sticky{display:inline-block;background:#fff59d;color:#222;padding:24px 28px;max-width:320px;transform:rotate(-3deg);box-shadow:0 8px 16px rgba(0,0,0,.25)}
-.qs-sticky h1{margin:0;color:#222}
-.qs-bubble{position:relative;display:inline-block;background:var(--btn);color:var(--btnfg);padding:18px 26px;border-radius:24px;max-width:90%;box-shadow:0 4px 12px rgba(0,0,0,.2)}
-.qs-bubble:after{content:"";position:absolute;bottom:-14px;left:32px;border:14px solid transparent;border-top-color:var(--btn);border-bottom:0}
-.qs-bubble h1{margin:0;color:var(--btnfg)}
-.qs-heart{display:flex;align-items:center;justify-content:center;width:min(75vw,300px);height:min(68vw,270px);margin:0 auto;background:var(--btn);color:var(--btnfg);-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'><path d='M50 88 C10 60 0 40 0 25 C0 10 12 0 27 0 C38 0 46 6 50 14 C54 6 62 0 73 0 C88 0 100 10 100 25 C100 40 90 60 50 88Z'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'><path d='M50 88 C10 60 0 40 0 25 C0 10 12 0 27 0 C38 0 46 6 50 14 C54 6 62 0 73 0 C88 0 100 10 100 25 C100 40 90 60 50 88Z'/></svg>") center/contain no-repeat;padding:40px}
-.qs-heart h1{margin:0;color:var(--btnfg)}
-.qs-ribbon{display:inline-block;background:var(--btn);color:var(--btnfg);padding:14px 56px;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 50%,100% 100%,0 100%,22px 50%);box-shadow:0 4px 10px rgba(0,0,0,.2);margin:0 22px}
-.qs-ribbon h1{margin:0;color:var(--btnfg)}
-.qs-neon h1{color:var(--fg);text-shadow:0 0 6px currentColor,0 0 14px currentColor,0 0 28px var(--fg)}
-.qs-polaroid{display:inline-block;background:#fff;color:#222;padding:14px 14px 58px;max-width:300px;transform:rotate(2deg);box-shadow:0 10px 20px rgba(0,0,0,.3)}
-.qs-polaroid h1{margin:12px 0 0;color:#222}
-.invite-photo{display:block;max-width:100%;max-height:260px;margin:0 auto 16px;border-radius:16px;object-fit:cover;box-shadow:0 6px 14px rgba(0,0,0,.2)}
+/* ---------- Top bar with 3 items ---------- */
+.topbar{
+  position:sticky;top:0;z-index:10;
+  background:color-mix(in srgb,var(--surface) 80%,transparent);
+  backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid var(--hairline);
+  padding:8px 16px;
+}
+.tabs{display:flex;gap:8px;max-width:720px;margin:0 auto;background:var(--surface-2);padding:4px;border-radius:12px}
+.tab{
+  flex:1;min-height:44px;padding:0 8px;border:0;background:transparent;border-radius:9px;white-space:nowrap;
+  font-size:14px;font-weight:600;color:var(--text-2);cursor:pointer;
+  transition:transform .18s var(--ease-spring),background-color .2s,color .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tab:active{transform:scale(.97)}
 
-/* Creator and account panels */
-.panel{background:rgba(255,255,255,.85);color:#222;padding:20px;border-radius:16px;margin-top:28px;text-align:left}
-.panel h2{margin:0 0 8px;text-align:center;font-size:1.3rem}
-.panel h3{margin:18px 0 0;font-size:1rem;border-top:1px solid #0002;padding-top:12px}
-.panel label{display:block;margin:12px 0 4px;font-weight:600;font-size:.95rem}
-.panel input,.panel textarea,.panel select{width:100%;padding:10px;border-radius:10px;border:1px solid #0003;font-size:1rem;font-family:inherit;background:#fff}
-.panel input[type=color]{height:44px;padding:4px;cursor:pointer}
-.panel input[type=file]{padding:6px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.choice{display:flex;gap:8px;margin-top:6px}
+/* ---------- Layout ---------- */
+.page{max-width:960px;margin:0 auto;padding:32px 16px 96px}
+.panel{display:none}
+.panel.active{display:block;animation:rise .45s var(--ease-spring)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.title{font-size:34px;font-weight:700;letter-spacing:-.022em;margin:0 0 8px}
+.subtitle{font-size:17px;color:var(--text-2);margin:0 0 24px}
+.section-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2);margin:32px 0 8px;padding-left:4px}
+
+.grid{display:grid;gap:24px}
+@media (min-width:900px){
+  .grid.split{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+  .preview-sticky{position:sticky;top:96px}
+}
+
+.card{
+  background:var(--surface);border-radius:var(--radius-lg);
+  border:1px solid var(--hairline);padding:24px;
+}
+.card + .card{margin-top:16px}
+
+/* ---------- Form controls ---------- */
+.field{margin-top:16px}
+.field:first-child{margin-top:0}
+label.lbl{display:block;font-size:13px;font-weight:600;color:var(--text-2);margin:0 0 6px 4px}
+input[type=text],input[type=email],input[type=password],textarea,select,.input{
+  width:100%;min-height:44px;padding:11px 14px;border-radius:var(--radius-md);
+  border:1px solid var(--hairline);background:var(--surface-2);font-size:17px;outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+input[type=color]{width:100%;height:44px;padding:4px;border-radius:var(--radius-md);border:1px solid var(--hairline);background:var(--surface-2);cursor:pointer}
+input[type=file]{width:100%;font-size:15px;color:var(--text-2)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* ---------- Buttons ---------- */
+.btn{
+  min-height:44px;min-width:44px;padding:10px 20px;border:0;border-radius:999px;
+  font-size:17px;font-weight:600;cursor:pointer;
+  background:var(--accent);color:#fff;
+  transition:transform .18s var(--ease-spring),opacity .2s,background-color .2s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.btn.secondary{background:var(--surface-2);color:var(--accent);border:1px solid var(--hairline)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 40%,transparent)}
+.btn.block{width:100%;margin-top:16px}
+.btn.small{min-height:44px;padding:8px 16px;font-size:15px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn-row .btn{flex:1;min-width:120px}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--hairline);background:var(--surface-2);font-size:22px;cursor:pointer;display:grid;place-items:center;color:var(--text-2);flex:0 0 44px}
+.icon-btn:active{transform:scale(.95)}
+
+.choice{display:flex;gap:8px;margin-top:8px}
 .choice input{flex:1}
-.iconbtn{width:42px;height:42px;padding:0;border-radius:10px;background:#fff;color:#222;border:1px solid #0003;box-shadow:none;font-size:1.3rem;line-height:1}
-.add{margin-top:8px;width:100%;background:#fff;color:#222;border:1px dashed #0006;box-shadow:none;font-size:1rem;padding:8px}
-.make{width:100%;margin-top:18px;background:#222;color:#fff}
-.clear{margin-top:8px;background:#fff;color:#222;box-shadow:none;border:1px solid #0003;font-size:.95rem;padding:8px 16px}
-.sbtn{flex:1;min-width:90px;font-size:.95rem;padding:10px 12px;background:#222;color:#fff;box-shadow:none}
-.sharebtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.share{margin-top:14px;padding-top:4px;border-top:1px solid #0002}
-.invrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #0002}
-.invrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.invrow button{font-size:.9rem;padding:6px 12px;box-shadow:none;background:#222;color:#fff}
-.invrow button.del{background:#fff;color:#a00;border:1px solid #a006}
-#link{word-break:break-all;font-size:.85rem;margin-top:12px;color:#222}
-#warn,#authMsg,#saveMsg,#authWarn{font-size:.9rem;color:#a00;margin-top:8px}
-#saveMsg{color:#066}
-#imgStatus,#shareStatus,#editing{font-size:.85rem;margin-top:6px;opacity:.8}
+.add-choice{margin-top:8px;width:100%;background:transparent;color:var(--accent);border:1px dashed var(--hairline);border-radius:var(--radius-md);min-height:44px;font-size:17px;font-weight:600;cursor:pointer}
+
+.help{font-size:13px;color:var(--text-2);margin:8px 4px 0}
+.status{font-size:15px;color:var(--text-2);margin:12px 4px 0;min-height:20px}
+.status.ok{color:#1f8a3b}
+.status.err{color:var(--danger)}
+
+.divider{height:1px;background:var(--hairline);margin:24px 0}
+
+.empty{text-align:center;padding:48px 16px;color:var(--text-2)}
+.empty h3{color:var(--text);font-size:20px;font-weight:600;margin:0 0 8px}
+.loading{display:inline-block;width:18px;height:18px;border:2px solid var(--hairline);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.inv-item{display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--hairline)}
+.inv-item:last-child{border-bottom:0}
+.inv-item .name{flex:1;min-width:0;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-item .actions{display:flex;gap:8px}
+
+/* ---------- Invite preview (also the shared invite page) ---------- */
+body.invite-only .topbar,body.invite-only .creator-wrap,body.invite-only .account-wrap,body.invite-only .invites-wrap{display:none}
+body.invite-only .page{padding:0;min-height:100vh;display:flex;align-items:center}
+body.invite-only .page>div{width:100%}
+
+.stage{
+  background:var(--invite-bg);color:var(--invite-fg);
+  border-radius:var(--radius-lg);padding:40px 24px;text-align:center;
+  min-height:420px;display:flex;flex-direction:column;justify-content:center;
+  overflow:hidden;transition:background-color .3s;
+}
+body.has-image .stage{background-color:transparent}
+.invite-photo{display:block;max-width:100%;max-height:240px;margin:0 auto 24px;border-radius:var(--radius-md);object-fit:cover;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.stage h1{font-size:clamp(28px,6vw,40px);font-weight:700;letter-spacing:-.022em;line-height:1.1;margin:.2em 0;color:var(--invite-fg)}
+.stage .msg{font-size:17px;white-space:pre-wrap;color:var(--invite-fg);margin:12px 0 0}
+.stage .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px;min-height:56px;position:relative}
+.stage .btns button,.place-btn{
+  min-height:44px;min-width:120px;padding:12px 24px;border:0;border-radius:999px;cursor:pointer;
+  font-size:17px;font-weight:600;background:var(--invite-btn);color:var(--invite-btn-fg);
+  box-shadow:0 4px 12px rgba(0,0,0,.14);transition:transform .18s var(--ease-spring);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.stage .btns button:active,.place-btn:active{transform:scale(.96)}
+#no{transition:transform .25s var(--ease-spring)!important}
+
+/* Question layouts */
+.qs-box{display:inline-block;border:3px solid var(--invite-fg);border-radius:16px;padding:10px 22px;max-width:100%}
+.qs-circle{display:flex;align-items:center;justify-content:center;width:min(70vw,300px);height:min(70vw,300px);border:3px solid var(--invite-fg);border-radius:50%;padding:24px;margin:0 auto}
+.qs-circle h1{margin:0}
+.qs-star{display:flex;align-items:center;justify-content:center;width:min(75vw,320px);height:min(75vw,320px);margin:0 auto;background:var(--invite-btn);color:var(--invite-btn-fg);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);padding:40px}
+.qs-star h1{margin:0;color:var(--invite-btn-fg)}
+.qs-ticket{display:inline-block;background:var(--invite-btn);color:var(--invite-btn-fg);padding:22px 40px;border-radius:12px;-webkit-mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 14px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 14px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
+.qs-ticket h1{margin:0;color:var(--invite-btn-fg)}
+.qs-sticky{display:inline-block;background:#fff59d;color:#1d1d1f;padding:24px 28px;max-width:320px;transform:rotate(-3deg);box-shadow:0 8px 16px rgba(0,0,0,.25)}
+.qs-sticky h1{margin:0;color:#1d1d1f}
+.qs-bubble{position:relative;display:inline-block;background:var(--invite-btn);color:var(--invite-btn-fg);padding:18px 26px;border-radius:24px;max-width:90%;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.qs-bubble:after{content:"";position:absolute;bottom:-14px;left:32px;border:14px solid transparent;border-top-color:var(--invite-btn);border-bottom:0}
+.qs-bubble h1{margin:0;color:var(--invite-btn-fg)}
+.qs-heart{display:flex;align-items:center;justify-content:center;width:min(75vw,300px);height:min(68vw,270px);margin:0 auto;background:var(--invite-btn);color:var(--invite-btn-fg);-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'><path d='M50 88 C10 60 0 40 0 25 C0 10 12 0 27 0 C38 0 46 6 50 14 C54 6 62 0 73 0 C88 0 100 10 100 25 C100 40 90 60 50 88Z'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'><path d='M50 88 C10 60 0 40 0 25 C0 10 12 0 27 0 C38 0 46 6 50 14 C54 6 62 0 73 0 C88 0 100 10 100 25 C100 40 90 60 50 88Z'/></svg>") center/contain no-repeat;padding:40px}
+.qs-heart h1{margin:0;color:var(--invite-btn-fg)}
+.qs-ribbon{display:inline-block;background:var(--invite-btn);color:var(--invite-btn-fg);padding:14px 56px;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 50%,100% 100%,0 100%,22px 50%);box-shadow:0 4px 10px rgba(0,0,0,.2);margin:0 22px}
+.qs-ribbon h1{margin:0;color:var(--invite-btn-fg)}
+.qs-neon h1{color:var(--invite-fg);text-shadow:0 0 6px currentColor,0 0 14px currentColor,0 0 28px var(--invite-fg)}
+.qs-polaroid{display:inline-block;background:#fff;color:#1d1d1f;padding:14px 14px 58px;max-width:300px;transform:rotate(2deg);box-shadow:0 10px 20px rgba(0,0,0,.3)}
+.qs-polaroid h1{margin:12px 0 0;color:#1d1d1f}
+
+.share-box{margin-top:16px}
+.share-box textarea{min-height:88px}
+.sharebtns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.sharebtns .btn{min-width:0}
+
+.link-box{word-break:break-all;font-size:15px;color:var(--text-2);margin-top:12px;background:var(--surface-2);border-radius:var(--radius-md);padding:12px}
+
+/* ---------- Motion preferences ---------- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
-<div class="card">
 
-  <div id="invite">
-    <!-- Screen 1: Yes / No -->
-    <div id="scr1">
-      <img id="photo1" class="hidden invite-photo" alt="">
-      <div id="qwrap1"><h1 id="q1"></h1></div>
-      <p class="msg" id="msg1"></p>
-      <div class="btns">
-        <button id="yes">Yes</button>
-        <button id="no">No</button>
+<header class="topbar" id="topbar">
+  <nav class="tabs" role="tablist" aria-label="Secções">
+    <button class="tab" role="tab" data-tab="criar" aria-selected="true">Criar</button>
+    <button class="tab" role="tab" data-tab="convites" aria-selected="false">Meus convites</button>
+    <button class="tab" role="tab" data-tab="conta" aria-selected="false">Conta</button>
+  </nav>
+</header>
+
+<main class="page">
+
+  <!-- Invite view: used by the preview and by the shared link -->
+  <div id="invite" class="stage-wrap" style="display:none"></div>
+
+  <!-- ===== Criar ===== -->
+  <section class="panel active creator-wrap" id="panel-criar" role="tabpanel">
+    <h1 class="title">Criar convite</h1>
+    <p class="subtitle">Escolhe o texto, as formas e as cores. Depois gera o link para enviar.</p>
+
+    <div class="grid split">
+      <div class="preview-sticky">
+        <div class="stage" id="previewStage">
+          <div id="scr1">
+            <img id="photo1" class="hidden invite-photo" alt="">
+            <div id="qwrap1"><h1 id="q1"></h1></div>
+            <p class="msg" id="msg1"></p>
+            <div class="btns">
+              <button id="yes" type="button">Sim</button>
+              <button id="no" type="button">Não</button>
+            </div>
+          </div>
+          <div id="scr2" class="hidden">
+            <div id="qwrap2"><h1 id="q2"></h1></div>
+            <div class="btns" id="placeBtns"></div>
+          </div>
+          <div id="scr3" class="hidden">
+            <div id="qwrap3"><h1 id="q3"></h1></div>
+            <p class="msg" id="msg3"></p>
+          </div>
+        </div>
+        <p class="help">Pré-visualização. É assim que ela vai ver.</p>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="field">
+            <label class="lbl" for="cTitle">Nome do convite (só tu vês)</label>
+            <input type="text" id="cTitle" value="Meu convite">
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="margin-top:0">Ecrã 1</h2>
+          <div class="field">
+            <label class="lbl" for="cQ1">Pergunta</label>
+            <input type="text" id="cQ1" value="Queres sair? 😊">
+          </div>
+          <div class="field">
+            <label class="lbl" for="cQ1Style">Forma</label>
+            <select id="cQ1Style" class="input">
+              <option value="text">Texto simples</option>
+              <option value="box">Caixa</option>
+              <option value="circle">Círculo</option>
+              <option value="star">Estrela</option>
+              <option value="ticket">Bilhete</option>
+              <option value="sticky">Nota adesiva</option>
+              <option value="bubble">Balão</option>
+              <option value="heart">Coração</option>
+              <option value="ribbon">Fita</option>
+              <option value="neon">Néon</option>
+              <option value="polaroid">Polaroid</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="cMsg1">Mensagem</label>
+            <textarea id="cMsg1" rows="2">Pensei que podíamos sair. Queres?</textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="margin-top:0">Ecrã 2</h2>
+          <div class="field">
+            <label class="lbl" for="cQ2">Pergunta</label>
+            <input type="text" id="cQ2" value="Para onde vamos?">
+          </div>
+          <div class="field">
+            <label class="lbl" for="cQ2Style">Forma</label>
+            <select id="cQ2Style" class="input">
+              <option value="text">Texto simples</option>
+              <option value="box">Caixa</option>
+              <option value="circle">Círculo</option>
+              <option value="star">Estrela</option>
+              <option value="ticket">Bilhete</option>
+              <option value="sticky">Nota adesiva</option>
+              <option value="bubble">Balão</option>
+              <option value="heart">Coração</option>
+              <option value="ribbon">Fita</option>
+              <option value="neon">Néon</option>
+              <option value="polaroid">Polaroid</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl">Opções</label>
+            <div id="placesWrap"></div>
+            <button class="add-choice" id="addPlace" type="button">+ Adicionar opção</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="margin-top:0">Ecrã 3 (depois de ela escolher)</h2>
+          <div class="field">
+            <label class="lbl" for="cQ3">Título</label>
+            <input type="text" id="cQ3" value="Combinado! 🎉">
+          </div>
+          <div class="field">
+            <label class="lbl" for="cQ3Style">Forma</label>
+            <select id="cQ3Style" class="input">
+              <option value="text">Texto simples</option>
+              <option value="box">Caixa</option>
+              <option value="circle">Círculo</option>
+              <option value="star">Estrela</option>
+              <option value="ticket">Bilhete</option>
+              <option value="sticky">Nota adesiva</option>
+              <option value="bubble">Balão</option>
+              <option value="heart">Coração</option>
+              <option value="ribbon">Fita</option>
+              <option value="neon">Néon</option>
+              <option value="polaroid">Polaroid</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="lbl" for="cMsg3">Mensagem ({place} é trocado pela escolha dela)</label>
+            <textarea id="cMsg3" rows="2">Vemo-nos no {place}!</textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="margin-top:0">Cores e fundo</h2>
+          <div class="row2">
+            <div><label class="lbl" for="cBg">Fundo</label><input type="color" id="cBg" value="#ff8fab"></div>
+            <div><label class="lbl" for="cFg">Texto</label><input type="color" id="cFg" value="#1d1d1f"></div>
+            <div><label class="lbl" for="cBtn">Botões</label><input type="color" id="cBtn" value="#ffffff"></div>
+            <div><label class="lbl" for="cBtnFg">Texto dos botões</label><input type="color" id="cBtnFg" value="#1d1d1f"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="cImg">Imagem ou GIF de fundo (opcional, um ficheiro; GIF até 2 MB)</label>
+            <input type="file" id="cImg" accept="image/*">
+            <div class="btn-row"><button class="btn secondary small" id="clearImg" type="button">Remover fundo</button></div>
+            <p class="status" id="imgStatus"></p>
+          </div>
+          <div class="field">
+            <label class="lbl" for="cPhoto">Foto no convite (opcional, aparece por cima da pergunta)</label>
+            <input type="file" id="cPhoto" accept="image/*">
+            <div class="btn-row"><button class="btn secondary small" id="clearPhoto" type="button">Remover foto</button></div>
+            <p class="status" id="photoStatus"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <button class="btn block" id="save" type="button">Gerar link</button>
+          <p class="status" id="saveMsg"></p>
+          <p class="status err" id="warn"></p>
+          <div class="link-box hidden" id="linkBox"><span id="link"></span></div>
+
+          <div id="shareBox" class="share-box hidden">
+            <label class="lbl" for="shareText">Mensagem para enviar</label>
+            <textarea id="shareText" rows="3"></textarea>
+            <div class="sharebtns">
+              <button type="button" class="btn" id="shWa">WhatsApp</button>
+              <button type="button" class="btn" id="shIg">Instagram</button>
+              <button type="button" class="btn" id="shTt">TikTok</button>
+              <button type="button" class="btn secondary" id="shCopy">Copiar</button>
+            </div>
+            <p class="status" id="shareStatus"></p>
+          </div>
+        </div>
       </div>
     </div>
+  </section>
 
-    <!-- Screen 2: choose the place -->
-    <div id="scr2" class="hidden">
-      <div id="qwrap2"><h1 id="q2"></h1></div>
-      <div class="btns" id="placeBtns"></div>
-    </div>
-
-    <!-- Screen 3: final -->
-    <div id="scr3" class="hidden">
-      <div id="qwrap3"><h1 id="q3"></h1></div>
-      <p class="msg" id="msg3"></p>
-    </div>
-  </div>
-
-  <!-- Account -->
-  <div id="account" class="panel">
-    <h2>Your account</h2>
-    <div id="loggedOut">
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="email">
-      <label for="password">Password (at least 8 characters)</label>
-      <input id="password" type="password" autocomplete="current-password">
-      <div class="sharebtns">
-        <button type="button" class="sbtn" id="logIn">Log in</button>
-        <button type="button" class="sbtn" id="signUp">Sign up</button>
+  <!-- ===== Meus convites ===== -->
+  <section class="panel invites-wrap" id="panel-convites" role="tabpanel">
+    <h1 class="title">Meus convites</h1>
+    <p class="subtitle">Convites guardados na tua conta.</p>
+    <div class="card">
+      <div class="btn-row" style="margin-top:0">
+        <button class="btn small" id="newInvite" type="button">+ Novo convite</button>
       </div>
-      <p id="authMsg"></p>
+      <div id="inviteList" style="margin-top:16px"></div>
     </div>
-    <div id="loggedIn" class="hidden">
-      <p id="whoami"></p>
-      <div class="sharebtns">
-        <button type="button" class="sbtn" id="newInvite">+ New invite</button>
-        <button type="button" class="sbtn" id="logOut">Log out</button>
+  </section>
+
+  <!-- ===== Conta ===== -->
+  <section class="panel account-wrap" id="panel-conta" role="tabpanel">
+    <h1 class="title">Conta</h1>
+    <p class="subtitle">Opcional. Só precisas de conta para guardar e gerir os teus convites.</p>
+
+    <div class="card" id="loggedOut">
+      <div class="field">
+        <label class="lbl" for="email">Email</label>
+        <input type="email" id="email" autocomplete="email">
       </div>
-      <h3>Your invites</h3>
-      <div id="inviteList"></div>
-    </div>
-  </div>
-
-  <!-- Creator -->
-  <div id="creator" class="panel">
-    <h2>Create your invite</h2>
-    <p id="editing"></p>
-
-    <label for="cTitle">Invite name (only you see this)</label>
-    <input id="cTitle" value="My invite">
-
-    <h3>Screen 1</h3>
-    <label for="cQ1">Question</label>
-    <input id="cQ1" value="Want to hang out? 😊">
-    <label for="cQ1Style">Question layout</label>
-    <select id="cQ1Style">
-      <option value="text">Plain text</option>
-      <option value="box">Box</option>
-      <option value="circle">Circle</option>
-      <option value="star">Star</option>
-      <option value="ticket">Ticket</option>
-      <option value="sticky">Sticky note</option>
-      <option value="bubble">Speech bubble</option>
-      <option value="heart">Heart</option>
-      <option value="ribbon">Ribbon</option>
-      <option value="neon">Neon glow</option>
-      <option value="polaroid">Polaroid</option>
-    </select>
-    <label for="cMsg1">Message</label>
-    <textarea id="cMsg1" rows="2">Hey! I was thinking we could hang out. Would you like that?</textarea>
-
-    <h3>Screen 2</h3>
-    <label for="cQ2">Question</label>
-    <input id="cQ2" value="Where should we go?">
-    <label for="cQ2Style">Question layout</label>
-    <select id="cQ2Style">
-      <option value="text">Plain text</option>
-      <option value="box">Box</option>
-      <option value="circle">Circle</option>
-      <option value="star">Star</option>
-      <option value="ticket">Ticket</option>
-      <option value="sticky">Sticky note</option>
-      <option value="bubble">Speech bubble</option>
-      <option value="heart">Heart</option>
-      <option value="ribbon">Ribbon</option>
-      <option value="neon">Neon glow</option>
-      <option value="polaroid">Polaroid</option>
-    </select>
-    <label>Choices</label>
-    <div id="placesWrap"></div>
-    <button class="add" id="addPlace" type="button">+ Add choice</button>
-
-    <h3>Screen 3 (after she chooses)</h3>
-    <label for="cQ3">Heading</label>
-    <input id="cQ3" value="Perfect! 🎉">
-    <label for="cQ3Style">Heading layout</label>
-    <select id="cQ3Style">
-      <option value="text">Plain text</option>
-      <option value="box">Box</option>
-      <option value="circle">Circle</option>
-      <option value="star">Star</option>
-      <option value="ticket">Ticket</option>
-      <option value="sticky">Sticky note</option>
-      <option value="bubble">Speech bubble</option>
-      <option value="heart">Heart</option>
-      <option value="ribbon">Ribbon</option>
-      <option value="neon">Neon glow</option>
-      <option value="polaroid">Polaroid</option>
-    </select>
-    <label for="cMsg3">Message ({place} is replaced with her choice)</label>
-    <textarea id="cMsg3" rows="2">See you at the {place} soon!</textarea>
-
-    <h3>Colours and background</h3>
-    <div class="row">
-      <div><label for="cBg">Background colour</label><input type="color" id="cBg" value="#ff8fab"></div>
-      <div><label for="cFg">Text colour</label><input type="color" id="cFg" value="#222222"></div>
-      <div><label for="cBtn">Button colour</label><input type="color" id="cBtn" value="#ffffff"></div>
-      <div><label for="cBtnFg">Button text colour</label><input type="color" id="cBtnFg" value="#222222"></div>
-    </div>
-
-    <label for="cImg">Background image or GIF (optional, one file; GIFs max 2 MB)</label>
-    <input type="file" id="cImg" accept="image/*">
-    <button class="clear" id="clearImg" type="button">Remove image</button>
-    <p id="imgStatus"></p>
-
-    <label for="cPhoto">Photo on the invite (optional, one photo, shown above the question)</label>
-    <input type="file" id="cPhoto" accept="image/*">
-    <button class="clear" id="clearPhoto" type="button">Remove photo</button>
-    <p id="photoStatus"></p>
-
-    <button class="make" id="save" type="button">Make my link</button>
-    <p id="saveMsg"></p>
-    <p id="warn"></p>
-    <p id="link"></p>
-
-    <div id="shareBox" class="share hidden">
-      <h3>Share the invite</h3>
-      <label for="shareText">Message to send with the link</label>
-      <textarea id="shareText" rows="3"></textarea>
-      <div class="sharebtns">
-        <button type="button" class="sbtn" id="shWa">WhatsApp</button>
-        <button type="button" class="sbtn" id="shIg">Instagram</button>
-        <button type="button" class="sbtn" id="shTt">TikTok</button>
-        <button type="button" class="sbtn" id="shCopy">Copy</button>
+      <div class="field">
+        <label class="lbl" for="password">Palavra-passe (mínimo 8 caracteres)</label>
+        <input type="password" id="password" autocomplete="current-password">
       </div>
-      <p id="shareStatus"></p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="logIn">Entrar</button>
+        <button type="button" class="btn secondary" id="signUp">Criar conta</button>
+      </div>
+      <p class="status err" id="authMsg"></p>
     </div>
-  </div>
 
-</div>
+    <div class="card hidden" id="loggedIn">
+      <p id="whoami" style="margin:0 0 16px;font-size:17px"></p>
+      <button class="btn danger block" id="logOut" type="button" style="margin-top:0">Sair</button>
+    </div>
+  </section>
+
+</main>
 
 <script>
 (function () {
   const $ = id => document.getElementById(id);
 
   const DEFAULTS = {
-    title: "My invite",
-    q1: "Want to hang out? 😊",
+    title: "Meu convite",
+    q1: "Queres sair? 😊",
     q1Style: "text",
-    msg1: "Hey! I was thinking we could hang out. Would you like that?",
-    q2: "Where should we go?",
+    msg1: "Pensei que podíamos sair. Queres?",
+    q2: "Para onde vamos?",
     q2Style: "text",
-    places: ["Park", "Restaurant"],
-    q3: "Perfect! 🎉",
+    places: ["Parque", "Restaurante"],
+    q3: "Combinado! 🎉",
     q3Style: "text",
-    msg3: "See you at the {place} soon!",
+    msg3: "Vemo-nos no {place}!",
     bg: "#ff8fab",
-    fg: "#222222",
+    fg: "#1d1d1f",
     btn: "#ffffff",
-    btnFg: "#222222",
-    bgImg: ""
+    btnFg: "#1d1d1f",
+    bgImg: "",
+    photoImg: ""
   };
 
   const STYLES = ["text", "box", "circle", "star", "ticket", "sticky", "bubble", "heart", "ribbon", "neon", "polaroid"];
-
-  const NO_LINES = [
-    "Are you sure? 🥺",
-    "Think again...",
-    "Wrong button 😜",
-    "Last chance!",
-    "Okay, the No button is broken now 😂"
-  ];
-
+  const NO_LINES = ["Tens a certeza? 🥺", "Pensa melhor...", "Botão errado 😜", "Última oportunidade!", "O botão Não avariou 😂"];
   const MAX_IMG_SIDE = 1000;
 
   let noCount = 0;
   let inviteMode = false;
   let bgImage = "";
   let photoImage = "";
-  let currentId = null;     // id of the invite being edited, or null for a new one
+  let currentId = null;
   let loggedIn = false;
 
-  function safeStyle(s) {
-    return STYLES.indexOf(s) >= 0 ? s : "text";
-  }
+  function safeStyle(s) { return STYLES.indexOf(s) >= 0 ? s : "text"; }
+  function cleanPlaces(list) { return (Array.isArray(list) ? list : []).map(s => String(s).trim()).filter(Boolean); }
 
-  function cleanPlaces(list) {
-    return (Array.isArray(list) ? list : []).map(s => String(s).trim()).filter(Boolean);
-  }
-
-  // Small helper for calling the API
   async function api(path, method, body) {
     const opts = { method: method || "GET", credentials: "same-origin", headers: {} };
     if (body !== undefined) {
       opts.headers["Content-Type"] = "application/json";
       opts.body = JSON.stringify(body);
     }
-    const res = await fetch(path, opts);
-    let data = {};
-    try { data = await res.json(); } catch (err) { data = {}; }
-    return { ok: res.ok, status: res.status, data: data };
+    try {
+      const res = await fetch(path, opts);
+      let data = {};
+      try { data = await res.json(); } catch (err) { data = {}; }
+      return { ok: res.ok, status: res.status, data: data };
+    } catch (err) {
+      return { ok: false, status: 0, data: { error: "Sem ligação. Tenta outra vez." } };
+    }
   }
 
-  // ---------- Choices (screen 2 list) ----------
+  // ---------- Tabs ----------
+  function showTab(name) {
+    document.querySelectorAll(".tab").forEach(function (t) {
+      t.setAttribute("aria-selected", t.dataset.tab === name ? "true" : "false");
+    });
+    ["criar", "convites", "conta"].forEach(function (n) {
+      const p = $("panel-" + n);
+      p.classList.toggle("active", n === name);
+    });
+    if (name === "convites" && loggedIn) loadInviteList();
+  }
+  document.querySelectorAll(".tab").forEach(function (t) {
+    t.addEventListener("click", function () { showTab(t.dataset.tab); });
+  });
+
+  // ---------- Choices ----------
   function getPlaces() {
-    return Array.from(document.querySelectorAll("#placesWrap .place-input"))
-      .map(i => i.value.trim())
-      .filter(Boolean);
+    return Array.from(document.querySelectorAll("#placesWrap .place-input")).map(i => i.value.trim()).filter(Boolean);
   }
 
   function addPlaceRow(value) {
     const row = document.createElement("div");
     row.className = "choice";
     const input = document.createElement("input");
+    input.type = "text";
     input.className = "place-input";
     input.value = value || "";
-    input.placeholder = "Choice";
+    input.placeholder = "Opção";
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.className = "iconbtn";
+    remove.className = "icon-btn";
     remove.textContent = "×";
-    remove.title = "Remove this choice";
+    remove.setAttribute("aria-label", "Remover opção");
     remove.addEventListener("click", function () {
       if (document.querySelectorAll("#placesWrap .place-input").length > 1) {
         row.remove();
@@ -323,8 +524,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
 
   function setPlaceRows(list) {
     $("placesWrap").innerHTML = "";
-    const items = list.length ? list : [""];
-    items.forEach(addPlaceRow);
+    (list.length ? list : [""]).forEach(addPlaceRow);
   }
 
   // ---------- Creator fields ----------
@@ -350,7 +550,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   }
 
   function setCreatorFields(c) {
-    $("cTitle").value = c.title || "My invite";
+    $("cTitle").value = c.title || "Meu convite";
     $("cQ1").value = c.q1;
     $("cQ1Style").value = safeStyle(c.q1Style);
     $("cMsg1").value = c.msg1;
@@ -366,8 +566,8 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("cBtnFg").value = c.btnFg;
     bgImage = c.bgImg || "";
     photoImage = c.photoImg || "";
-    $("photoStatus").textContent = photoImage ? "Photo set." : "";
-    $("imgStatus").textContent = bgImage ? "Image set." : "";
+    $("imgStatus").textContent = bgImage ? "Fundo definido." : "";
+    $("photoStatus").textContent = photoImage ? "Foto definida." : "";
   }
 
   // ---------- Invite view ----------
@@ -377,33 +577,31 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("scr3").classList.toggle("hidden", n !== 3);
   }
 
-  function applyLayout(id, style) {
-    $(id).className = "qs-" + safeStyle(style);
-  }
+  function applyLayout(id, style) { $(id).className = "qs-" + safeStyle(style); }
 
   function renderInvite(c) {
     const root = document.documentElement.style;
-    root.setProperty("--bg", c.bg);
-    root.setProperty("--fg", c.fg);
-    root.setProperty("--btn", c.btn);
-    root.setProperty("--btnfg", c.btnFg);
+    root.setProperty("--invite-bg", c.bg);
+    root.setProperty("--invite-fg", c.fg);
+    root.setProperty("--invite-btn", c.btn);
+    root.setProperty("--invite-btn-fg", c.btnFg);
+    const stage = $("previewStage");
+    stage.style.background = c.bg;
+    stage.style.color = c.fg;
 
     if (c.bgImg) {
-      document.body.style.backgroundImage = "url('" + c.bgImg + "')";
-      document.body.classList.add("has-image");
+      stage.style.backgroundImage = "url('" + c.bgImg + "')";
+      stage.style.backgroundSize = "cover";
+      stage.style.backgroundPosition = "center";
+      stage.classList.add("has-bg");
     } else {
-      document.body.style.backgroundImage = "";
-      document.body.classList.remove("has-image");
+      stage.style.backgroundImage = "";
+      stage.classList.remove("has-bg");
     }
 
     const photo = $("photo1");
-    if (c.photoImg) {
-      photo.src = c.photoImg;
-      photo.classList.remove("hidden");
-    } else {
-      photo.removeAttribute("src");
-      photo.classList.add("hidden");
-    }
+    if (c.photoImg) { photo.src = c.photoImg; photo.classList.remove("hidden"); }
+    else { photo.removeAttribute("src"); photo.classList.add("hidden"); }
 
     applyLayout("qwrap1", c.q1Style);
     applyLayout("qwrap2", c.q2Style);
@@ -417,6 +615,8 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     wrap.innerHTML = "";
     cleanPlaces(c.places).forEach(function (place) {
       const b = document.createElement("button");
+      b.type = "button";
+      b.className = "place-btn";
       b.textContent = place;
       b.addEventListener("click", function () {
         $("q3").textContent = c.q3;
@@ -427,7 +627,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     });
 
     noCount = 0;
-    $("no").textContent = "No";
+    $("no").textContent = "Não";
     $("no").style.transform = "";
     showScreen(1);
   }
@@ -445,11 +645,9 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("no").textContent = NO_LINES[Math.min(noCount - 1, NO_LINES.length - 1)];
     dodge();
   });
-  $("yes").addEventListener("click", function () {
-    showScreen(2);
-  });
+  $("yes").addEventListener("click", function () { showScreen(2); });
 
-  // ---------- Creator live preview ----------
+  // ---------- Live preview ----------
   function onCreatorChange() {
     if (!inviteMode) renderInvite(getCreatorConfig());
   }
@@ -466,7 +664,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     onCreatorChange();
   });
 
-  // ---------- Background image ----------
+  // ---------- Images ----------
   function shrinkImage(file, done) {
     const reader = new FileReader();
     reader.onload = function () {
@@ -489,37 +687,31 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   $("cImg").addEventListener("change", function () {
     const file = this.files && this.files[0];
     if (!file) return;
-
     if (file.type.indexOf("video/") === 0) {
-      $("imgStatus").textContent = "Videos are not supported yet. Use a photo or a GIF.";
+      $("imgStatus").textContent = "Vídeos ainda não são suportados. Usa uma foto ou um GIF.";
       this.value = "";
       return;
     }
-
     if (file.type === "image/gif") {
       if (file.size > 2000000) {
-        $("imgStatus").textContent = "This GIF is too big (max 2 MB).";
+        $("imgStatus").textContent = "Este GIF é grande demais (máximo 2 MB).";
         this.value = "";
         return;
       }
       const gifReader = new FileReader();
       gifReader.onload = function () {
         bgImage = gifReader.result;
-        $("imgStatus").textContent = "GIF set.";
+        $("imgStatus").textContent = "GIF definido.";
         onCreatorChange();
       };
       gifReader.readAsDataURL(file);
       return;
     }
-
-    $("imgStatus").textContent = "Processing image...";
+    $("imgStatus").textContent = "A processar imagem...";
     shrinkImage(file, function (dataUrl) {
-      if (!dataUrl) {
-        $("imgStatus").textContent = "That file could not be read. Try a JPG or PNG.";
-        return;
-      }
+      if (!dataUrl) { $("imgStatus").textContent = "Não foi possível ler o ficheiro. Usa JPG ou PNG."; return; }
       bgImage = dataUrl;
-      $("imgStatus").textContent = "Image set.";
+      $("imgStatus").textContent = "Fundo definido.";
       onCreatorChange();
     });
   });
@@ -527,22 +719,18 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   $("clearImg").addEventListener("click", function () {
     bgImage = "";
     $("cImg").value = "";
-    $("imgStatus").textContent = "Image removed.";
+    $("imgStatus").textContent = "Fundo removido.";
     onCreatorChange();
   });
 
-  // ---------- Invite photo ----------
   $("cPhoto").addEventListener("change", function () {
     const file = this.files && this.files[0];
     if (!file) return;
-    $("photoStatus").textContent = "Processing photo...";
+    $("photoStatus").textContent = "A processar foto...";
     shrinkImage(file, function (dataUrl) {
-      if (!dataUrl) {
-        $("photoStatus").textContent = "That file could not be read. Try a JPG or PNG.";
-        return;
-      }
+      if (!dataUrl) { $("photoStatus").textContent = "Não foi possível ler o ficheiro. Usa JPG ou PNG."; return; }
       photoImage = dataUrl;
-      $("photoStatus").textContent = "Photo set.";
+      $("photoStatus").textContent = "Foto definida.";
       onCreatorChange();
     });
   });
@@ -550,35 +738,38 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   $("clearPhoto").addEventListener("click", function () {
     photoImage = "";
     $("cPhoto").value = "";
-    $("photoStatus").textContent = "Photo removed.";
+    $("photoStatus").textContent = "Foto removida.";
     onCreatorChange();
   });
 
-  // ---------- Share box ----------
+  // ---------- Share ----------
   function showShare(link) {
-    $("shareText").value = "Hey! I made you a little invite 😊 Open it here: " + link;
+    $("linkBox").classList.remove("hidden");
+    $("link").textContent = link;
+    $("shareText").value = "Olá! Fiz-te um convite 😊 Abre aqui: " + link;
     $("shareBox").classList.remove("hidden");
     $("shareStatus").textContent = "";
   }
 
   function copyShareText() {
-    const box = $("shareText");
-    box.select();
-    box.setSelectionRange(0, box.value.length);
-    let ok = false;
-    try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
-    const success = "Copied! Paste it into the chat.";
-    const failure = "Could not copy. Select the text and copy it yourself.";
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(box.value).then(function () {
-        $("shareStatus").textContent = success;
-      }, function () {
-        $("shareStatus").textContent = ok ? success : failure;
-      });
-    } else {
+    const text = $("shareText").value;
+    const success = "Copiado! Cola no chat.";
+    const failure = "Não consegui copiar. Seleciona o texto e copia.";
+    function fallback() {
+      const box = $("shareText");
+      box.select();
+      box.setSelectionRange(0, box.value.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) { ok = false; }
       $("shareStatus").textContent = ok ? success : failure;
     }
-    return ok;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        $("shareStatus").textContent = success;
+      }, fallback);
+    } else {
+      fallback();
+    }
   }
 
   $("shWa").addEventListener("click", function () {
@@ -586,20 +777,18 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   });
   $("shIg").addEventListener("click", function () {
     copyShareText();
-    $("shareStatus").textContent += " Opening Instagram. Paste it into the message.";
+    $("shareStatus").textContent += " A abrir Instagram. Cola a mensagem.";
     window.open("https://www.instagram.com/direct/inbox/", "_blank");
   });
   $("shTt").addEventListener("click", function () {
     copyShareText();
-    $("shareStatus").textContent += " Opening TikTok. Paste it into the message.";
+    $("shareStatus").textContent += " A abrir TikTok. Cola a mensagem.";
     window.open("https://www.tiktok.com/messages", "_blank");
   });
   $("shCopy").addEventListener("click", copyShareText);
 
   // ---------- Account ----------
-  function setAuthMessage(text) {
-    $("authMsg").textContent = text || "";
-  }
+  function setAuthMessage(text) { $("authMsg").textContent = text || ""; }
 
   async function refreshAccount() {
     const r = await api("/api/me");
@@ -607,23 +796,24 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     $("loggedOut").classList.toggle("hidden", loggedIn);
     $("loggedIn").classList.toggle("hidden", !loggedIn);
     if (loggedIn) {
-      $("whoami").textContent = "Logged in as " + r.data.user.email;
+      $("whoami").textContent = "Sessão iniciada como " + r.data.user.email;
       await loadInviteList();
+    } else {
+      $("inviteList").innerHTML = "";
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.innerHTML = "<h3>Entra na tua conta</h3><p>Os convites guardados aparecem aqui.</p>";
+      $("inviteList").appendChild(empty);
     }
   }
 
   async function authenticate(path) {
     setAuthMessage("");
-    const r = await api(path, "POST", {
-      email: $("email").value,
-      password: $("password").value
-    });
-    if (!r.ok) {
-      setAuthMessage(r.data.error || "Something went wrong. Try again.");
-      return;
-    }
+    const r = await api(path, "POST", { email: $("email").value, password: $("password").value });
+    if (!r.ok) { setAuthMessage(r.data.error || "Algo correu mal. Tenta outra vez."); return; }
     $("password").value = "";
     await refreshAccount();
+    showTab("convites");
   }
 
   $("logIn").addEventListener("click", function () { authenticate("/api/login"); });
@@ -632,102 +822,115 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   $("logOut").addEventListener("click", async function () {
     await api("/api/logout", "POST");
     currentId = null;
-    $("editing").textContent = "";
+    $("saveMsg").textContent = "";
     await refreshAccount();
+    showTab("conta");
   });
 
   $("newInvite").addEventListener("click", function () {
     currentId = null;
     setCreatorFields(DEFAULTS);
-    $("editing").textContent = "New invite (not saved yet)";
-    $("link").textContent = "";
+    $("linkBox").classList.add("hidden");
     $("shareBox").classList.add("hidden");
     $("saveMsg").textContent = "";
     renderInvite(getCreatorConfig());
+    showTab("criar");
   });
 
   async function loadInviteList() {
-    const r = await api("/api/invites");
     const list = $("inviteList");
+    list.innerHTML = '<p class="status"><span class="loading"></span>A carregar...</p>';
+    const r = await api("/api/invites");
     list.innerHTML = "";
     if (!r.ok) {
-      list.textContent = r.data.error || "Could not load your invites.";
+      const err = document.createElement("p");
+      err.className = "status err";
+      err.textContent = r.data.error || "Não foi possível carregar os convites.";
+      list.appendChild(err);
       return;
     }
     if (!r.data.invites.length) {
-      list.textContent = "No saved invites yet.";
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.innerHTML = "<h3>Ainda não há convites</h3><p>Cria um e guarda-o aqui.</p>";
+      list.appendChild(empty);
       return;
     }
     r.data.invites.forEach(function (inv) {
       const row = document.createElement("div");
-      row.className = "invrow";
+      row.className = "inv-item";
       const name = document.createElement("span");
+      name.className = "name";
       name.textContent = inv.title;
+      const actions = document.createElement("div");
+      actions.className = "actions";
       const edit = document.createElement("button");
       edit.type = "button";
-      edit.textContent = "Edit";
+      edit.className = "btn small";
+      edit.textContent = "Editar";
       edit.addEventListener("click", function () { loadInviteForEdit(inv.id); });
       const del = document.createElement("button");
       del.type = "button";
-      del.className = "del";
-      del.textContent = "Delete";
+      del.className = "btn danger small";
+      del.textContent = "Apagar";
       del.addEventListener("click", function () { deleteInvite(inv.id, inv.title); });
+      actions.appendChild(edit);
+      actions.appendChild(del);
       row.appendChild(name);
-      row.appendChild(edit);
-      row.appendChild(del);
+      row.appendChild(actions);
       list.appendChild(row);
     });
   }
 
   async function loadInviteForEdit(id) {
     const r = await api("/api/invites?id=" + encodeURIComponent(id));
-    if (!r.ok) {
-      $("authMsg").textContent = r.data.error || "Could not open that invite.";
-      return;
-    }
+    if (!r.ok) { setAuthMessage(r.data.error || "Não foi possível abrir este convite."); return; }
     currentId = id;
     setCreatorFields(Object.assign({}, DEFAULTS, r.data.config, { title: r.data.title }));
-    $("editing").textContent = "Editing: " + r.data.title;
-    $("saveMsg").textContent = "";
-    $("link").textContent = location.origin + location.pathname + "?i=" + id;
-    showShare($("link").textContent);
+    $("saveMsg").textContent = "A editar: " + r.data.title;
+    const link = location.origin + location.pathname + "?i=" + id;
+    showShare(link);
     renderInvite(getCreatorConfig());
+    showTab("criar");
   }
 
   async function deleteInvite(id, title) {
-    if (!confirm("Delete \"" + title + "\"? Its link will stop working.")) return;
+    if (!confirm("Apagar \"" + title + "\"? O link deixa de funcionar.")) return;
     const r = await api("/api/invites?id=" + encodeURIComponent(id), "DELETE");
-    if (!r.ok) {
-      $("authMsg").textContent = r.data.error || "Could not delete.";
-      return;
-    }
+    if (!r.ok) { setAuthMessage(r.data.error || "Não foi possível apagar."); return; }
     if (currentId === id) {
       currentId = null;
-      $("editing").textContent = "";
-      $("link").textContent = "";
+      $("saveMsg").textContent = "";
+      $("linkBox").classList.add("hidden");
       $("shareBox").classList.add("hidden");
     }
     await loadInviteList();
   }
 
-  // ---------- Save ----------
+  // ---------- Generate link ----------
   $("save").addEventListener("click", async function () {
     $("saveMsg").textContent = "";
     $("warn").textContent = "";
+    const btn = $("save");
+    btn.disabled = true;
+    btn.textContent = "A gerar...";
+
     const config = getCreatorConfig();
     // Logged in: update the saved invite. Logged out: always make a new link.
     const r = await api("/api/invites", "POST", { id: loggedIn ? currentId : null, title: config.title, config: config });
+
+    btn.disabled = false;
+    btn.textContent = "Gerar link";
+
     if (!r.ok) {
-      $("warn").textContent = r.data.error || "Could not save. Try again.";
+      $("warn").textContent = r.data.error || "Não foi possível gerar o link. Tenta outra vez.";
       return;
     }
     currentId = r.data.id;
     const link = location.origin + location.pathname + "?i=" + currentId;
-    $("link").textContent = link;
-    $("editing").textContent = "Editing: " + config.title;
     $("saveMsg").textContent = loggedIn
-      ? "Saved to your account. This link stays the same, even when you edit the invite."
-      : "Link ready! Send it to her. No login needed.";
+      ? "Guardado na tua conta. O link fica sempre igual, mesmo que edites o convite."
+      : "Link pronto! Envia-o. Não precisas de conta.";
     showShare(link);
     if (loggedIn) await loadInviteList();
   });
@@ -736,19 +939,25 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   const sharedId = new URLSearchParams(location.search).get("i");
 
   if (sharedId) {
-    // Someone opened a shared invite: show it, without the creator or account panels
+    // Shared invite: only show the invite, no navigation or creator
     inviteMode = true;
-    $("creator").classList.add("hidden");
-    $("account").classList.add("hidden");
+    document.body.classList.add("invite-only");
+    $("invite").style.display = "";
+    $("invite").innerHTML = "<div class='stage'><p class='msg'>A carregar convite...</p></div>";
     api("/api/invites?id=" + encodeURIComponent(sharedId)).then(function (r) {
-      if (r.ok) {
-        renderInvite(Object.assign({}, DEFAULTS, r.data.config));
-      } else {
-        $("q1").textContent = "This invite could not be found.";
-        $("msg1").textContent = "";
-        $("yes").classList.add("hidden");
-        $("no").classList.add("hidden");
+      $("invite").innerHTML = "";
+      if (!r.ok) {
+        $("invite").innerHTML = "<div class='stage'><h1>Este convite não existe.</h1></div>";
+        return;
       }
+      // Move the preview stage into the shared view
+      const stage = document.getElementById("previewStage");
+      const wrapper = document.createElement("div");
+      wrapper.className = "stage-shared";
+      $("invite").appendChild(wrapper);
+      wrapper.appendChild(stage);
+      document.querySelectorAll(".panel").forEach(function (p) { p.style.display = "none"; });
+      renderInvite(Object.assign({}, DEFAULTS, r.data.config));
     });
   } else {
     setCreatorFields(DEFAULTS);
