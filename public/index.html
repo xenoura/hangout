@@ -1433,7 +1433,7 @@ body.has-image .stage{background-color:transparent}
     api("/api/invites?id=" + encodeURIComponent(sharedId)).then(function (r) {
       $("invite").innerHTML = "";
       if (!r.ok) {
-        $("invite").innerHTML = "<div class='stage'><h1>Este convite não existe ou expirou.</h1></div>";
+        $("invite").innerHTML = "<div class='stage'><h1>Este convite já não está disponível.</h1></div>";
         return;
       }
       // Move the preview stage into the shared view

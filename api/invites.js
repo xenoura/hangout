@@ -12,8 +12,9 @@ module.exports = async (req, res) => {
 
   // Anyone with the link can view an invite
   if (req.method === "GET" && id) {
-    const rows = await sql`SELECT title, config, user_id, created_at FROM invites WHERE id = ${id}`;
+    const rows = await sql`SELECT title, config, user_id, created_at, disabled FROM invites WHERE id = ${id}`;
     if (!rows.length) return json(res, 404, { error: "Invite not found" });
+    if (rows[0].disabled) return json(res, 404, { error: "Este convite já não está disponível." });
     // Invites made without an account expire after 30 days
     const expired = rows[0].user_id === null &&
       Date.now() - new Date(rows[0].created_at).getTime() > 30 * 86400000;

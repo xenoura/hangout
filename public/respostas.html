@@ -19,6 +19,7 @@ h1 { font-size:24px; margin:12px 0; }
 .when, .msg { color:var(--muted); font-size:14px; }
 .q { color:var(--muted); font-size:15px; margin-top:6px; }
 .a { font-weight:600; }
+button { font:inherit; font-weight:600; min-height:44px; padding:0 18px; border:0; border-radius:12px; background:var(--text); color:var(--bg); cursor:pointer; }
 </style>
 </head>
 <body>
@@ -27,6 +28,11 @@ h1 { font-size:24px; margin:12px 0; }
   <div id="warn" class="warn" hidden>Atenção: o convite e este link de respostas são temporários. Ficam ativos 30 dias e depois são apagados. Guarda as respostas antes disso.</div>
   <p id="status" class="msg">A carregar...</p>
   <div id="content" class="card" hidden></div>
+  <div id="control" class="card" hidden>
+    <p id="controlState" class="msg"></p>
+    <button id="toggle" type="button">Desligar convite</button>
+    <p class="msg">Desligar faz com que quem abrir o link deixe de ver o convite. As respostas continuam aqui.</p>
+  </div>
 </main>
 <script>
 (function () {
@@ -34,6 +40,32 @@ h1 { font-size:24px; margin:12px 0; }
   var status = document.getElementById("status");
   var warn = document.getElementById("warn");
   var content = document.getElementById("content");
+  var control = document.getElementById("control");
+  var controlState = document.getElementById("controlState");
+  var toggle = document.getElementById("toggle");
+
+  function paintControl(off) {
+    controlState.textContent = off ? "Este convite está desligado." : "Este convite está ligado.";
+    toggle.textContent = off ? "Voltar a ligar convite" : "Desligar convite";
+    toggle.dataset.off = off ? "1" : "";
+  }
+
+  toggle.addEventListener("click", function () {
+    var off = toggle.dataset.off !== "1";
+    toggle.disabled = true;
+    fetch("/api/responses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: token, action: off ? "disable" : "enable" })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      toggle.disabled = false;
+      if (d && typeof d.disabled === "boolean") paintControl(d.disabled);
+      else controlState.textContent = (d && d.error) || "Não foi possível mudar o estado.";
+    }).catch(function () {
+      toggle.disabled = false;
+      controlState.textContent = "Sem ligação. Tenta outra vez.";
+    });
+  });
   if (!token) { status.textContent = "Link inválido."; return; }
 
   fetch("/api/responses", {
@@ -48,6 +80,8 @@ h1 { font-size:24px; margin:12px 0; }
     status.textContent = "";
     warn.hidden = false;
     content.hidden = false;
+    control.hidden = false;
+    paintControl(d.disabled);
 
     var h = document.createElement("h2");
     h.textContent = d.title;

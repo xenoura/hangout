@@ -10,7 +10,7 @@ module.exports = async (req, res) => {
   if (!token) return json(res, 400, { error: "Link inválido." });
 
   const hash = crypto.createHash("sha256").update(token).digest("hex");
-  const rows = await sql`SELECT id, title, user_id, created_at, results_expires FROM invites WHERE results_hash = ${hash}`;
+  const rows = await sql`SELECT id, title, user_id, created_at, results_expires, disabled FROM invites WHERE results_hash = ${hash}`;
   const inv = rows[0];
   if (!inv || !inv.results_expires || new Date(inv.results_expires).getTime() <= Date.now()) {
     return json(res, 404, { error: "Este link expirou ou não existe." });
@@ -19,8 +19,14 @@ module.exports = async (req, res) => {
     return json(res, 404, { error: "Este link expirou." });
   }
 
+  if (body.action === "disable" || body.action === "enable") {
+    const off = body.action === "disable";
+    await sql`UPDATE invites SET disabled = ${off} WHERE id = ${inv.id}`;
+    return json(res, 200, { disabled: off });
+  }
+
   const answers = await sql`SELECT answers, created_at FROM invite_answers
                             WHERE invite_id = ${inv.id} ORDER BY created_at DESC LIMIT 500`;
   const count = await sql`SELECT COUNT(*)::int AS n FROM invite_answers WHERE invite_id = ${inv.id}`;
-  return json(res, 200, { title: inv.title, expires: inv.results_expires, count: count[0].n, answers: answers });
+  return json(res, 200, { title: inv.title, expires: inv.results_expires, disabled: inv.disabled, count: count[0].n, answers: answers });
 };

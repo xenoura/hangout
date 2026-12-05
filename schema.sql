@@ -97,3 +97,6 @@ CREATE TABLE IF NOT EXISTS invite_answers (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (invite_id, visitor_id)
 );
+
+-- Added later: the creator can switch an invite off (and on again)
+ALTER TABLE invites ADD COLUMN IF NOT EXISTS disabled BOOLEAN NOT NULL DEFAULT false;
