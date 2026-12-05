@@ -208,7 +208,7 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     <button class="clear" id="clearPhoto" type="button">Remove photo</button>
     <p id="photoStatus"></p>
 
-    <button class="make" id="save" type="button">Save invite</button>
+    <button class="make" id="save" type="button">Make my link</button>
     <p id="saveMsg"></p>
     <p id="warn"></p>
     <p id="link"></p>
@@ -714,12 +714,9 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
   $("save").addEventListener("click", async function () {
     $("saveMsg").textContent = "";
     $("warn").textContent = "";
-    if (!loggedIn && currentId) {
-      $("saveMsg").textContent = "Log in to change a saved invite.";
-      return;
-    }
     const config = getCreatorConfig();
-    const r = await api("/api/invites", "POST", { id: currentId, title: config.title, config: config });
+    // Logged in: update the saved invite. Logged out: always make a new link.
+    const r = await api("/api/invites", "POST", { id: loggedIn ? currentId : null, title: config.title, config: config });
     if (!r.ok) {
       $("warn").textContent = r.data.error || "Could not save. Try again.";
       return;
@@ -728,7 +725,9 @@ button{font-size:1.1rem;padding:12px 28px;border:none;border-radius:999px;cursor
     const link = location.origin + location.pathname + "?i=" + currentId;
     $("link").textContent = link;
     $("editing").textContent = "Editing: " + config.title;
-    $("saveMsg").textContent = "Saved! This link stays the same, even when you edit the invite.";
+    $("saveMsg").textContent = loggedIn
+      ? "Saved to your account. This link stays the same, even when you edit the invite."
+      : "Link ready! Send it to her. No login needed.";
     showShare(link);
     if (loggedIn) await loadInviteList();
   });
