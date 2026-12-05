@@ -4,51 +4,121 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Administração</title>
+<title>Administração · Entradas</title>
 <style>
-:root{--bg:#f5f5f7;--surface:#fff;--text:#1d1d1f;--text-2:#6e6e73;--hairline:rgba(0,0,0,.12);--accent:#0a84ff}
-@media (prefers-color-scheme: dark){:root{--bg:#000;--surface:#1c1c1e;--text:#f5f5f7;--text-2:#a1a1a6;--hairline:rgba(255,255,255,.16)}}
+:root{--bg:#f4f5f9;--surface:#fff;--text:#1f1f2e;--text-2:#8b8fa3;--hairline:#eceef5;--purple:#6b3ff2;--green:#13c296;--orange:#ff8a5b;--red:#ff4d6d}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#101014;--surface:#1a1a21;--text:#f2f2f7;--text-2:#9a9ca8;--hairline:#2a2a33}
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:900px;margin:0 auto;padding:32px 16px 64px}
-h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
-.sub{color:var(--text-2);margin:0 0 24px;font-size:15px}
-.card{background:var(--surface);border:1px solid var(--hairline);border-radius:20px;padding:24px}
-.total{font-size:15px;color:var(--text-2);margin:0 0 16px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;display:flex;min-height:100vh}
 
-/* Chart: one column per day, scrolls sideways on small screens */
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -8px;padding:0 8px}
-.chart{display:flex;height:240px;min-width:100%}
-.col{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* Sidebar */
+.side{width:232px;flex:0 0 232px;background:var(--surface);border-right:1px solid var(--hairline);padding:24px 20px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{font-weight:700;font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:32px}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--purple);display:inline-block;position:relative}
+.brand i:after{content:"";position:absolute;left:9px;top:5px;width:8px;height:16px;background:#fff;border-radius:2px}
+.nav a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:var(--text-2);text-decoration:none;font-size:15px;font-weight:500;min-height:44px}
+.nav a:hover{background:var(--bg)}
+.nav a.active{background:#efeafd;color:var(--purple)}
+.nav a .dot{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.6}
+.side .back{margin-top:auto;display:block;text-align:center;padding:12px;border-radius:12px;background:var(--purple);color:#fff;text-decoration:none;font-weight:600;font-size:15px;min-height:44px}
+
+/* Main */
+.main{flex:1;min-width:0;padding:28px 32px 48px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.top h1{font-size:24px;font-weight:700;margin:0}
+.top p{margin:4px 0 0;color:var(--text-2);font-size:14px}
+.top .back2{display:none;padding:10px 16px;border-radius:12px;background:var(--purple);color:#fff;text-decoration:none;font-weight:600;font-size:14px;min-height:44px;align-items:center}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}
+.kpi{background:var(--surface);border-radius:16px;padding:18px;border:1px solid var(--hairline)}
+.kpi .label{font-size:13px;color:var(--text-2)}
+.kpi .value{font-size:26px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .sub{font-size:12px;color:var(--text-2);margin-top:4px}
+.kpi .ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;margin-bottom:12px;font-size:16px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.card{background:var(--surface);border-radius:16px;border:1px solid var(--hairline);padding:20px;min-width:0}
+.card h2{font-size:16px;font-weight:600;margin:0 0 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2 small{font-size:12px;color:var(--text-2);font-weight:400}
+
+/* Bar chart */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
+.chart{display:flex;height:220px;min-width:100%}
+.col{flex:1 0 26px;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .area{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--hairline)}
-.bar{width:16px;background:var(--accent);border-radius:6px 6px 0 0;min-height:3px;transition:height .35s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.bar{width:14px;background:var(--purple);border-radius:6px 6px 0 0;min-height:3px;transition:height .35s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .col.zero .bar{background:var(--hairline)}
-.col[aria-pressed="true"] .bar{opacity:.55;outline:2px solid var(--accent);outline-offset:2px}
-.num{height:28px;display:flex;align-items:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.col[aria-pressed="true"] .bar{background:var(--orange)}
+.num{height:26px;display:flex;align-items:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
 .col.zero .num{color:var(--text-2);font-weight:400}
-.date{height:20px;font-size:11px;color:var(--text-2);white-space:nowrap;line-height:20px}
-.col:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.date{height:20px;font-size:10px;color:var(--text-2);white-space:nowrap;line-height:20px}
+.col:focus-visible{outline:2px solid var(--purple);outline-offset:2px;border-radius:6px}
 
-.day-list{margin-top:24px}
-.day-list h2{font-size:17px;font-weight:600;margin:0 0 12px}
-.user{padding:10px 0;border-bottom:1px solid var(--hairline);font-size:15px;word-break:break-all}
-.user:last-child{border-bottom:0}
-.msg{padding:24px;text-align:center;color:var(--text-2)}
+/* Donut and bars */
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.donut{width:150px;height:150px;flex:0 0 150px}
+.legend{flex:1;min-width:0}
+.legend div{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px solid var(--hairline)}
+.legend div:last-child{border-bottom:0}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.hbar{margin-bottom:12px;font-size:14px}
+.hbar div{display:flex;justify-content:space-between;margin-bottom:6px}
+.hbar .track{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.hbar .fill{height:100%;border-radius:4px;background:var(--green)}
+
+/* Table */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th{text-align:left;font-size:12px;font-weight:500;color:var(--text-2);padding:10px 12px;border-bottom:1px solid var(--hairline)}
+td{padding:12px;border-bottom:1px solid var(--hairline);white-space:nowrap}
+td.mail{white-space:normal;word-break:break-all}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;background:var(--bg);font-size:12px}
+.empty,.msg{padding:24px;text-align:center;color:var(--text-2)}
+
+@media (max-width:900px){
+  body{display:block}
+  .side{position:static;width:auto;height:auto;flex:none;flex-direction:row;align-items:center;padding:12px 16px;gap:12px;overflow-x:auto}
+  .brand{margin:0;font-size:16px}
+  .nav{display:flex;gap:4px}
+  .nav a{min-height:44px;padding:8px 12px}
+  .side .back{display:none}
+  .main{padding:20px 16px 40px}
+  .top .back2{display:inline-flex}
+  .grid{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Entradas</h1>
-  <p class="sub">Utilizadores que entraram nos últimos 30 dias (hora de Lisboa).</p>
 
-  <div class="card" id="card">
-    <p class="msg">A carregar...</p>
+<aside class="side">
+  <div class="brand"><i></i>Entradas</div>
+  <nav class="nav">
+    <a href="#visao" class="active" data-nav="visao"><span class="dot"></span>Visão geral</a>
+    <a href="#recentes" data-nav="recentes"><span class="dot"></span>Entradas recentes</a>
+  </nav>
+  <a class="back" href="/">Voltar ao site</a>
+</aside>
+
+<main class="main">
+  <div class="top" id="visao">
+    <div>
+      <h1>Visão geral</h1>
+      <p>Quem entrou nos últimos 30 dias (hora de Lisboa)</p>
+    </div>
+    <a class="back2" href="/">Voltar ao site</a>
   </div>
-</div>
+
+  <div id="content" class="card"><p class="msg">A carregar...</p></div>
+</main>
 
 <script>
 (function () {
-  const card = document.getElementById("card");
+  const content = document.getElementById("content");
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -56,14 +126,36 @@ h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
     });
   }
 
-  // The last n days as YYYY-MM-DD in Lisbon time
   function lastDays(n) {
     const out = [];
     const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit" });
-    for (let i = n - 1; i >= 0; i--) {
-      out.push(fmt.format(new Date(Date.now() - i * 86400000)));
-    }
+    for (let i = n - 1; i >= 0; i--) out.push(fmt.format(new Date(Date.now() - i * 86400000)));
     return out;
+  }
+
+  const fmtDateTime = new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const fmtDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit" });
+
+  // Device and browser from the user-agent text
+  function parseUA(ua) {
+    if (!ua) return { device: "Desconhecido", browser: "Desconhecido" };
+    let device = "Computador";
+    if (/iPad|Tablet/i.test(ua)) device = "Tablet";
+    else if (/Mobi|iPhone|Android/i.test(ua)) device = "Telemóvel";
+    let browser = "Outro";
+    if (/Edg\//.test(ua)) browser = "Edge";
+    else if (/OPR\/|Opera/.test(ua)) browser = "Opera";
+    else if (/Chrome\//.test(ua)) browser = "Chrome";
+    else if (/Firefox\//.test(ua)) browser = "Firefox";
+    else if (/Safari\//.test(ua)) browser = "Safari";
+    return { device: device, browser: browser };
+  }
+
+  function countBy(list, fn) {
+    const out = {};
+    list.forEach(function (x) { const k = fn(x); out[k] = (out[k] || 0) + 1; });
+    return Object.keys(out).map(function (k) { return { key: k, count: out[k] }; })
+      .sort(function (a, b) { return b.count - a.count; });
   }
 
   function render(data) {
@@ -73,74 +165,126 @@ h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
       const d = byDay[day];
       return { day: day, count: d ? d.count : 0, emails: d ? d.emails : [] };
     });
-    const max = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.count; })));
-    const total = days.reduce(function (s, d) { return s + d.count; }, 0);
-
-    card.innerHTML = "";
-    const totalEl = document.createElement("p");
-    totalEl.className = "total";
-    totalEl.textContent = total + (total === 1 ? " entrada" : " entradas") + " nos últimos 30 dias";
-    card.appendChild(totalEl);
-
-    const scroll = document.createElement("div");
-    scroll.className = "scroll";
-    const chart = document.createElement("div");
-    chart.className = "chart";
-    scroll.appendChild(chart);
-
-    const listBox = document.createElement("div");
-    listBox.className = "day-list";
-
-    function showDay(d, btn) {
-      Array.from(chart.children).forEach(function (c) { c.setAttribute("aria-pressed", c === btn ? "true" : "false"); });
-      const people = d.emails.length
-        ? d.emails.map(function (e) { return '<div class="user">' + esc(e) + "</div>"; }).join("")
-        : '<div class="user" style="color:var(--text-2)">Ninguém entrou neste dia.</div>';
-      listBox.innerHTML = "<h2>" + esc(d.day) + " · " + d.count + (d.count === 1 ? " pessoa" : " pessoas") + "</h2>" + people;
-    }
-
-    days.forEach(function (d, i) {
-      const col = document.createElement("button");
-      col.type = "button";
-      col.className = "col" + (d.count === 0 ? " zero" : "");
-      col.setAttribute("aria-pressed", "false");
-      col.setAttribute("aria-label", d.day + ": " + d.count + (d.count === 1 ? " pessoa" : " pessoas"));
-
-      const area = document.createElement("div");
-      area.className = "area";
-      const bar = document.createElement("div");
-      bar.className = "bar";
-      bar.style.height = Math.max(d.count / max * 100, d.count ? 0 : 0) + "%";
-      area.appendChild(bar);
-
-      const num = document.createElement("div");
-      num.className = "num";
-      num.textContent = d.count;
-
-      // Show a date every 5 days (and the last one) so the row stays readable
-      const date = document.createElement("div");
-      date.className = "date";
-      if (i % 5 === 0 || i === days.length - 1) {
-        const parts = d.day.split("-");
-        date.textContent = parts[2] + "/" + parts[1];
-      }
-
-      col.appendChild(area);
-      col.appendChild(num);
-      col.appendChild(date);
-      col.addEventListener("click", function () { showDay(d, col); });
-      chart.appendChild(col);
+    const recent = data.recent.map(function (r) {
+      const info = parseUA(r.user_agent);
+      return { email: r.email, when: new Date(r.created_at), device: info.device, browser: info.browser };
     });
 
-    card.appendChild(scroll);
-    card.appendChild(listBox);
-    // Start with the most recent days in view
-    scroll.scrollLeft = scroll.scrollWidth;
+    const total = days.reduce(function (s, d) { return s + d.count; }, 0);
+    const uniques = new Set(recent.map(function (r) { return r.email; })).size;
+    const todayKey = fmtDay.format(new Date());
+    const today = (byDay[todayKey] && byDay[todayKey].count) || 0;
+    const last = recent.length ? fmtDateTime.format(recent[0].when) : "—";
 
-    // Open the most recent day that has entries, or the last day
+    const devices = countBy(recent, function (r) { return r.device; });
+    const browsers = countBy(recent, function (r) { return r.browser; });
+    const colors = { "Telemóvel": "#6b3ff2", "Computador": "#13c296", "Tablet": "#ff8a5b", "Desconhecido": "#c9cbd6" };
+
+    // ---- KPI cards ----
+    const kpis =
+      '<div class="kpis">' +
+        kpi("Entradas (30 dias)", total, "#efeafd", "#6b3ff2", "▲") +
+        kpi("Pessoas diferentes", uniques, "#e6faf4", "#13c296", "◉") +
+        kpi("Entradas hoje", today, "#fff1ea", "#ff8a5b", "●") +
+        kpi("Última entrada", last, "#ffeef1", "#ff4d6d", "⏱", true) +
+      "</div>";
+
+    // ---- Bar chart ----
+    const max = Math.max(1, Math.max.apply(null, days.map(function (d) { return d.count; })));
+    const bars = days.map(function (d, i) {
+      const dateLabel = (i % 5 === 0 || i === days.length - 1)
+        ? d.day.split("-")[2] + "/" + d.day.split("-")[1] : "";
+      return '<button type="button" class="col' + (d.count === 0 ? " zero" : "") + '" aria-pressed="false" data-i="' + i + '"' +
+        ' aria-label="' + esc(d.day) + ': ' + d.count + '">' +
+        '<div class="area"><div class="bar" style="height:' + (d.count / max * 100) + '%"></div></div>' +
+        '<div class="num">' + d.count + '</div>' +
+        '<div class="date">' + dateLabel + '</div>' +
+      '</button>';
+    }).join("");
+
+    // ---- Donut for devices ----
+    const dTotal = recent.length || 1;
+    let offset = 0;
+    const circ = 2 * Math.PI * 52;
+    const arcs = devices.map(function (d) {
+      const len = d.count / dTotal * circ;
+      const arc = '<circle cx="70" cy="70" r="52" fill="none" stroke="' + (colors[d.key] || "#c9cbd6") + '" stroke-width="18"' +
+        ' stroke-dasharray="' + len + " " + (circ - len) + '" stroke-dashoffset="' + (-offset) + '" transform="rotate(-90 70 70)"/>';
+      offset += len;
+      return arc;
+    }).join("");
+    const donut = '<svg class="donut" viewBox="0 0 140 140" role="img" aria-label="Dispositivos">' +
+      '<circle cx="70" cy="70" r="52" fill="none" stroke="var(--bg)" stroke-width="18"/>' + arcs +
+      '<text x="70" y="66" text-anchor="middle" font-size="22" font-weight="700" fill="currentColor">' + recent.length + '</text>' +
+      '<text x="70" y="84" text-anchor="middle" font-size="11" fill="#8b8fa3">entradas</text></svg>';
+    const devLegend = devices.length ? devices.map(function (d) {
+      return '<div><span><i style="background:' + (colors[d.key] || "#c9cbd6") + '"></i>' + esc(d.key) + '</span><b>' + d.count + '</b></div>';
+    }).join("") : '<div><span>Sem dados ainda</span></div>';
+
+    // ---- Browsers ----
+    const bMax = Math.max(1, browsers.length ? browsers[0].count : 1);
+    const browserBars = browsers.length ? browsers.map(function (b) {
+      return '<div class="hbar"><div><span>' + esc(b.key) + '</span><b>' + b.count + '</b></div>' +
+        '<div class="track"><div class="fill" style="width:' + (b.count / bMax * 100) + '%"></div></div></div>';
+    }).join("") : '<p class="empty">Sem dados ainda</p>';
+
+    // ---- Recent table ----
+    const rows = recent.slice(0, 100).map(function (r) {
+      return '<tr><td class="mail">' + esc(r.email) + '</td>' +
+        '<td>' + esc(fmtDateTime.format(r.when)) + '</td>' +
+        '<td><span class="pill">' + esc(r.device) + '</span></td>' +
+        '<td><span class="pill">' + esc(r.browser) + '</span></td></tr>';
+    }).join("");
+    const table = recent.length
+      ? '<div class="table-wrap"><table><thead><tr><th>Pessoa</th><th>Data e hora</th><th>Dispositivo</th><th>Browser</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      : '<p class="empty">Ainda ninguém entrou nos últimos 30 dias.</p>';
+
+    content.outerHTML = "";
+    const wrap = document.createElement("div");
+    wrap.innerHTML = kpis +
+      '<div class="grid">' +
+        '<section class="card"><h2>Entradas por dia <small>toca numa barra</small></h2>' +
+          '<div class="scroll"><div class="chart" id="chart">' + bars + '</div></div>' +
+          '<div id="dayList" style="margin-top:16px"></div></section>' +
+        '<section class="card"><h2>Dispositivos</h2>' +
+          '<div class="donut-wrap">' + donut + '<div class="legend">' + devLegend + '</div></div>' +
+          '<h2 style="margin-top:24px">Browser</h2>' + browserBars +
+        '</section>' +
+      '</div>' +
+      '<section class="card" id="recentes"><h2>Entradas recentes <small>' + recent.length + ' no total</small></h2>' + table + '</section>';
+    document.querySelector(".main").appendChild(wrap);
+
+    // Chart interaction: show the people for the chosen day
+    const chart = document.getElementById("chart");
+    const dayList = document.getElementById("dayList");
+    function showDay(i, btn) {
+      Array.from(chart.children).forEach(function (c) { c.setAttribute("aria-pressed", c === btn ? "true" : "false"); });
+      const d = days[i];
+      const people = d.emails.length
+        ? d.emails.map(function (e) { return '<div style="padding:8px 0;border-bottom:1px solid var(--hairline);word-break:break-all">' + esc(e) + '</div>'; }).join("")
+        : '<p class="empty" style="padding:12px 0">Ninguém entrou neste dia.</p>';
+      dayList.innerHTML = '<p style="font-weight:600;margin:0 0 8px">' + esc(d.day) + ' · ' + d.count + (d.count === 1 ? " pessoa" : " pessoas") + '</p>' + people;
+    }
     let idx = days.length - 1;
     for (let i = days.length - 1; i >= 0; i--) { if (days[i].count > 0) { idx = i; break; } }
-    showDay(days[idx], chart.children[idx]);
+    Array.from(chart.children).forEach(function (btn, i) {
+      btn.addEventListener("click", function () { showDay(i, btn); });
+    });
+    showDay(idx, chart.children[idx]);
+    document.querySelector(".scroll").scrollLeft = 1e6;
+
+    // Sidebar links scroll to their section
+    document.querySelectorAll(".nav a").forEach(function (a) {
+      a.addEventListener("click", function () {
+        document.querySelectorAll(".nav a").forEach(function (x) { x.classList.toggle("active", x === a); });
+      });
+    });
+  }
+
+  function kpi(label, value, bg, fg, icon, small) {
+    return '<div class="kpi"><div class="ico" style="background:' + bg + ';color:' + fg + '">' + icon + '</div>' +
+      '<div class="label">' + esc(label) + '</div>' +
+      '<div class="value"' + (small ? ' style="font-size:17px;margin-top:10px"' : '') + '>' + esc(value) + '</div></div>';
   }
 
   fetch("/api/admin-stats", { credentials: "same-origin" })
@@ -149,7 +293,7 @@ h1{font-size:28px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
     })
     .then(function (r) {
       if (!r.ok) {
-        card.innerHTML = '<p class="msg">' + esc(r.data.error || "Não foi possível carregar.") +
+        content.innerHTML = '<p class="msg">' + esc(r.data.error || "Não foi possível carregar.") +
           "<br>Entra com a tua conta de administrador na página principal e volta aqui.</p>";
         return;
       }

@@ -58,3 +58,6 @@ CREATE TABLE IF NOT EXISTS login_events (
 );
 
 CREATE INDEX IF NOT EXISTS login_events_created_idx ON login_events(created_at);
+
+-- Added later: device and browser of each entry
+ALTER TABLE login_events ADD COLUMN IF NOT EXISTS user_agent TEXT;

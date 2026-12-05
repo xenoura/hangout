@@ -28,7 +28,8 @@ module.exports = async (req, res) => {
   }
 
   await sql`DELETE FROM login_attempts WHERE email = ${email}`;
-  await sql`INSERT INTO login_events (user_id) VALUES (${user.id})`;
+  const ua = String(req.headers["user-agent"] || "").slice(0, 300);
+  await sql`INSERT INTO login_events (user_id, user_agent) VALUES (${user.id}, ${ua})`;
   await createSession(res, user.id);
   return json(res, 200, { user: { email: user.email } });
 };
