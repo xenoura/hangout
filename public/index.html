@@ -678,6 +678,17 @@ body.has-image .stage{background-color:transparent}
   function applyLayout(id, style) { $(id).className = "qs-" + safeStyle(style); }
 
   function safeColor(v, d) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d; }
+  let songApi = null, songController = null, songUri = "", songScriptAdded = false;
+  window.onSpotifyIframeApiReady = function (api) { songApi = api; mountSong(); };
+  function mountSong() {
+    const box = $("songBox");
+    if (!songApi || !songUri) return;
+    box.innerHTML = "";
+    songController = null;
+    songApi.createController(box, { uri: songUri, width: "100%", height: 152 }, function (ctrl) {
+      songController = ctrl;
+    });
+  }
   function spotifyEmbed(v) {
     const m = typeof v === "string" && /^https:\/\/open\.spotify\.com\/(intl-[a-z]{2}\/)?(track|album|playlist|episode)\/[A-Za-z0-9]{10,40}(\?[^\s]*)?$/.exec(v);
     if (!m) return "";
@@ -714,18 +725,22 @@ body.has-image .stage{background-color:transparent}
       stage.classList.remove("has-bg");
     }
 
+    // Background song: the Spotify player is controlled by the page and starts on the final screen
     const songBox = $("songBox");
-    songBox.innerHTML = "";
     const embed = spotifyEmbed(c.song);
+    songUri = embed ? "spotify:" + embed.split("/")[4] + ":" + embed.split("/")[5] : "";
+    songController = null;
+    songBox.innerHTML = "";
     if (embed) {
-      const frame = document.createElement("iframe");
-      frame.src = embed;
-      frame.title = "Música do Spotify";
-      frame.loading = "lazy";
-      frame.allow = "encrypted-media";
-      frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-      songBox.appendChild(frame);
       songBox.classList.remove("hidden");
+      if (!songScriptAdded) {
+        songScriptAdded = true;
+        const s = document.createElement("script");
+        s.src = "https://open.spotify.com/embed/iframe-api/v1";
+        s.async = true;
+        document.head.appendChild(s);
+      }
+      mountSong();
     } else {
       songBox.classList.add("hidden");
     }
@@ -784,6 +799,7 @@ body.has-image .stage{background-color:transparent}
       $("q3").textContent = c.q3;
       $("msg3").textContent = c.msg3.split("{place}").join(lastPlace.toLowerCase());
       showOnly($("scr3"));
+      if (songController) { try { songController.play(); } catch (e) {} }
       if (inviteMode) track("finish", picks.slice());
     }
 
