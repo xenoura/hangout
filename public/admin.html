@@ -167,11 +167,12 @@ tr:last-child td{border-bottom:0}
     });
     const recent = data.recent.map(function (r) {
       const info = parseUA(r.user_agent);
-      return { email: r.email, when: new Date(r.created_at), device: info.device, browser: info.browser };
+      return { email: r.email || "Visitante", hash: r.visitor_hash, path: r.path,
+               when: new Date(r.created_at), device: info.device, browser: info.browser };
     });
 
     const total = days.reduce(function (s, d) { return s + d.count; }, 0);
-    const uniques = new Set(recent.map(function (r) { return r.email; })).size;
+    const uniques = new Set(recent.map(function (r) { return r.hash; })).size;
     const todayKey = fmtDay.format(new Date());
     const today = (byDay[todayKey] && byDay[todayKey].count) || 0;
     const last = recent.length ? fmtDateTime.format(recent[0].when) : "—";
@@ -183,7 +184,7 @@ tr:last-child td{border-bottom:0}
     // ---- KPI cards ----
     const kpis =
       '<div class="kpis">' +
-        kpi("Entradas (30 dias)", total, "#efeafd", "#6b3ff2", "▲") +
+        kpi("Visitas únicas (30 dias)", total, "#efeafd", "#6b3ff2", "▲") +
         kpi("Pessoas diferentes", uniques, "#e6faf4", "#13c296", "◉") +
         kpi("Entradas hoje", today, "#fff1ea", "#ff8a5b", "●") +
         kpi("Última entrada", last, "#ffeef1", "#ff4d6d", "⏱", true) +
@@ -236,14 +237,14 @@ tr:last-child td{border-bottom:0}
         '<td><span class="pill">' + esc(r.browser) + '</span></td></tr>';
     }).join("");
     const table = recent.length
-      ? '<div class="table-wrap"><table><thead><tr><th>Pessoa</th><th>Data e hora</th><th>Dispositivo</th><th>Browser</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-      : '<p class="empty">Ainda ninguém entrou nos últimos 30 dias.</p>';
+      ? '<div class="table-wrap"><table><thead><tr><th>Quem</th><th>Data e hora</th><th>Dispositivo</th><th>Browser</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      : '<p class="empty">Ainda não há visitas nos últimos 30 dias.</p>';
 
     content.outerHTML = "";
     const wrap = document.createElement("div");
     wrap.innerHTML = kpis +
       '<div class="grid">' +
-        '<section class="card"><h2>Entradas por dia <small>toca numa barra</small></h2>' +
+        '<section class="card"><h2>Visitas por dia <small>toca numa barra</small></h2>' +
           '<div class="scroll"><div class="chart" id="chart">' + bars + '</div></div>' +
           '<div id="dayList" style="margin-top:16px"></div></section>' +
         '<section class="card"><h2>Dispositivos</h2>' +
@@ -251,7 +252,7 @@ tr:last-child td{border-bottom:0}
           '<h2 style="margin-top:24px">Browser</h2>' + browserBars +
         '</section>' +
       '</div>' +
-      '<section class="card" id="recentes"><h2>Entradas recentes <small>' + recent.length + ' no total</small></h2>' + table + '</section>';
+      '<section class="card" id="recentes"><h2>Visitas recentes <small>' + recent.length + ' no total</small></h2>' + table + '</section>';
     document.querySelector(".main").appendChild(wrap);
 
     // Chart interaction: show the people for the chosen day
@@ -262,7 +263,7 @@ tr:last-child td{border-bottom:0}
       const d = days[i];
       const people = d.emails.length
         ? d.emails.map(function (e) { return '<div style="padding:8px 0;border-bottom:1px solid var(--hairline);word-break:break-all">' + esc(e) + '</div>'; }).join("")
-        : '<p class="empty" style="padding:12px 0">Ninguém entrou neste dia.</p>';
+        : '<p class="empty" style="padding:12px 0">Sem visitas com conta neste dia.</p>';
       dayList.innerHTML = '<p style="font-weight:600;margin:0 0 8px">' + esc(d.day) + ' · ' + d.count + (d.count === 1 ? " pessoa" : " pessoas") + '</p>' + people;
     }
     let idx = days.length - 1;

@@ -1359,6 +1359,16 @@ body.has-image .stage{background-color:transparent}
     $("nextStep").addEventListener("click", function () { goStep(step + 1); });
   }
 
+  // ---------- Visit record (for the admin chart) ----------
+  try {
+    fetch("/api/visit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ path: location.pathname + (new URLSearchParams(location.search).get("i") ? "?i" : "") })
+    }).catch(function () {});
+  } catch (e) {}
+
   // ---------- Start ----------
   const sharedId = new URLSearchParams(location.search).get("i");
 

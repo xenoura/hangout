@@ -71,3 +71,14 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   window_start TIMESTAMPTZ NOT NULL DEFAULT now(),
   hits         INTEGER NOT NULL DEFAULT 0
 );
+
+-- Added later: every visit to the site (for the admin chart)
+CREATE TABLE IF NOT EXISTS site_visits (
+  id           BIGSERIAL PRIMARY KEY,
+  visitor_hash TEXT NOT NULL,
+  user_id      UUID REFERENCES users(id) ON DELETE SET NULL,
+  user_agent   TEXT,
+  path         TEXT,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS site_visits_created_idx ON site_visits(created_at);

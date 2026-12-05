@@ -18,6 +18,7 @@ module.exports = async (req, res) => {
   await sql`DELETE FROM invites WHERE user_id IS NULL AND created_at < now() - interval '30 days'`;
   // Entries older than 30 days
   await sql`DELETE FROM login_events WHERE created_at < now() - interval '30 days'`;
+  await sql`DELETE FROM site_visits WHERE created_at < now() - interval '30 days'`;
   // Failed login records older than a day, and expired sessions
   await sql`DELETE FROM login_attempts WHERE attempted_at < now() - interval '1 day'`;
   await sql`DELETE FROM sessions WHERE expires_at < now()`;
