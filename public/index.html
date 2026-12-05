@@ -685,7 +685,7 @@ body.has-image .stage{background-color:transparent}
   let songPlaying = false, pageTouched = false;
   // Browsers only allow sound after a tap on the page, so the song starts at the first tap
   function tryPlay() {
-    if (!songController || songPlaying || !pageTouched) return;
+    if (!inviteMode || !songController || songPlaying || !pageTouched) return;
     try { songController.play(); songPlaying = true; } catch (e) {}
     updateSongButton();
   }
@@ -694,7 +694,7 @@ body.has-image .stage{background-color:transparent}
   }
   document.addEventListener("pointerdown", function () { pageTouched = true; tryPlay(); });
   $("songMute").addEventListener("click", function () {
-    if (!songController) return;
+    if (!inviteMode || !songController) return;
     if (songPlaying) { try { songController.pause(); } catch (e) {} songPlaying = false; }
     else { try { songController.play(); } catch (e) {} songPlaying = true; }
     updateSongButton();
@@ -755,7 +755,7 @@ body.has-image .stage{background-color:transparent}
     songBox.innerHTML = "";
     if (embed) {
       songBox.classList.remove("hidden");
-      $("songMute").classList.remove("hidden");
+      if (inviteMode) $("songMute").classList.remove("hidden");
       updateSongButton();
       if (!songScriptAdded) {
         songScriptAdded = true;
