@@ -219,12 +219,13 @@ body.has-image .stage{background-color:transparent}
 }
 .song-box iframe { width:100%; height:152px; border:0; border-radius:12px; margin-top:12px; }
 .song-box.hidden { display:none; }
-.envelope { position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:32px; padding:24px; box-sizing:border-box; transition:opacity .5s ease; }
+.envelope { position:fixed; inset:0; z-index:100; background:var(--bg-app,#f5f5f7); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:32px; padding:24px; box-sizing:border-box; transition:opacity .5s ease; }
 .envelope.hidden { display:none; }
 .envelope.drop { opacity:0; pointer-events:none; }
 .env-stage { position:relative; width:min(86vw,420px); aspect-ratio:260 / 180; transition:transform 1s cubic-bezier(.5,0,.8,.4); }
 .envelope.drop .env-stage { transform:translateY(120vh) rotate(8deg); }
-.env-front, .env-flap { position:absolute; left:0; width:100%; height:auto; pointer-events:none; }
+.env-back, .env-front, .env-flap { position:absolute; left:0; width:100%; height:auto; pointer-events:none; }
+.env-back { top:0; z-index:1; }
 .env-front { bottom:0; z-index:3; }
 .env-flap { top:0; z-index:4; transform-origin:top center; transition:transform .8s ease .2s, opacity .4s ease .9s; }
 .env-letter { position:absolute; left:14%; right:14%; top:12%; bottom:14%; z-index:2; background:#fff; border:6px solid #3d3d3d; border-radius:10px; display:flex; align-items:center; justify-content:center; transition:transform 1s cubic-bezier(.2,.8,.2,1) .5s; }
@@ -255,9 +256,11 @@ body.has-image .stage{background-color:transparent}
   <div id="invite" class="stage-wrap" style="display:none"></div>
   <div id="envelope" class="envelope hidden">
     <div class="env-stage">
+      <svg class="env-back" viewBox="0 0 260 180" aria-hidden="true">
+        <rect x="3" y="3" width="254" height="174" rx="14" fill="#f7f7f7" stroke="#3d3d3d" stroke-width="6"/>
+      </svg>
       <div class="env-letter"><svg class="env-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div>
       <svg class="env-front" viewBox="0 0 260 180" aria-hidden="true">
-        <rect x="3" y="3" width="254" height="174" rx="14" fill="#f7f7f7" stroke="#3d3d3d" stroke-width="6"/>
         <path d="M6 96 L130 168 L254 96" fill="none" stroke="#3d3d3d" stroke-width="6" stroke-linejoin="round"/>
       </svg>
       <svg class="env-flap" viewBox="0 0 260 100" aria-hidden="true">
