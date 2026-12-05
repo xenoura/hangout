@@ -1,11 +1,13 @@
-const { sql, json, readBody } = require("../lib/auth");
+const { sql, json, readBody, clientIp, rateLimit } = require("../lib/auth");
 
 const EVENTS = ["open", "finish"];
 
 // Records that someone opened an invite ("open") or reached its last screen ("finish").
-// visitor is a random id kept in the browser, so the same person is counted once.
+// visitor is a random id kept in the browser. Each visitor counts once per event.
 module.exports = async (req, res) => {
   if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
+
+  if (!(await rateLimit("track:" + clientIp(req), 120, 60))) return json(res, 429, { error: "Too many requests" });
 
   const body = readBody(req);
   const id = String(body.id || "").slice(0, 64);
@@ -14,8 +16,10 @@ module.exports = async (req, res) => {
 
   if (!id || !visitor || EVENTS.indexOf(event) < 0) return json(res, 400, { error: "Bad request" });
 
-  // Only records the event if the invite exists
   await sql`INSERT INTO invite_events (invite_id, visitor_id, event)
-            SELECT id, ${visitor}, ${event} FROM invites WHERE id = ${id}`;
+            SELECT i.id, ${visitor}, ${event} FROM invites i
+            WHERE i.id = ${id}
+              AND NOT EXISTS (SELECT 1 FROM invite_events e
+                              WHERE e.invite_id = i.id AND e.visitor_id = ${visitor} AND e.event = ${event})`;
   return json(res, 200, { ok: true });
 };

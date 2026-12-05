@@ -64,3 +64,10 @@ ALTER TABLE login_events ADD COLUMN IF NOT EXISTS user_agent TEXT;
 
 -- Added later: invites without an account expire after 30 days; entries are kept 30 days
 -- (the cleanup job in api/cleanup.js does the deleting once a day)
+
+-- Added later: rate limits (protects sign-up, login, invite creation and view counting)
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key          TEXT PRIMARY KEY,
+  window_start TIMESTAMPTZ NOT NULL DEFAULT now(),
+  hits         INTEGER NOT NULL DEFAULT 0
+);

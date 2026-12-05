@@ -1,4 +1,4 @@
-const { sql, json, readBody, checkPassword, createSession } = require("../lib/auth");
+const { sql, json, readBody, checkPassword, createSession, clientIp, rateLimit } = require("../lib/auth");
 
 // After 5 wrong passwords for one email, block further attempts for 15 minutes
 const MAX_FAILED = 5;
@@ -6,6 +6,10 @@ const WINDOW_MINUTES = 15;
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
+
+  if (!(await rateLimit("login-ip:" + clientIp(req), 40, 15))) {
+    return json(res, 429, { error: "Too many attempts. Wait 15 minutes and try again." });
+  }
 
   const body = readBody(req);
   const email = String(body.email || "").trim().toLowerCase();

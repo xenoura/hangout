@@ -652,7 +652,17 @@ body.has-image .stage{background-color:transparent}
 
   function applyLayout(id, style) { $(id).className = "qs-" + safeStyle(style); }
 
+  function safeColor(v, d) { return typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : d; }
+  function safeImg(v) {
+    return typeof v === "string" && /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
+  }
+
   function renderInvite(c) {
+    c = Object.assign({}, c, {
+      bg: safeColor(c.bg, "#ff8fab"), fg: safeColor(c.fg, "#1d1d1f"),
+      btn: safeColor(c.btn, "#ffffff"), btnFg: safeColor(c.btnFg, "#1d1d1f"),
+      bgImg: safeImg(c.bgImg), photoImg: safeImg(c.photoImg)
+    });
     const root = document.documentElement.style;
     root.setProperty("--invite-bg", c.bg);
     root.setProperty("--invite-fg", c.fg);

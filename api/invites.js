@@ -1,4 +1,4 @@
-const { sql, json, readBody, newId, currentUser } = require("../lib/auth");
+const { sql, json, readBody, newId, currentUser, clientIp, rateLimit, cleanConfig } = require("../lib/auth");
 
 const MAX_CONFIG_CHARS = 4000000;
 
@@ -37,7 +37,7 @@ module.exports = async (req, res) => {
     const title = String(body.title || "Untitled invite").trim().slice(0, 120) || "Untitled invite";
     if (!body.config || typeof body.config !== "object") return json(res, 400, { error: "Missing invite" });
 
-    const text = JSON.stringify(body.config);
+    const text = JSON.stringify(cleanConfig(body.config));
     if (text.length > MAX_CONFIG_CHARS) return json(res, 413, { error: "The image is too large. Use a smaller one." });
 
     // Changing an existing invite needs the owner to be logged in
@@ -50,6 +50,9 @@ module.exports = async (req, res) => {
     }
 
     // New invite: works with or without login. Without login, user_id stays empty.
+    if (!user && !(await rateLimit("invite:" + clientIp(req), 20, 60))) {
+      return json(res, 429, { error: "Muitos convites criados seguidos. Tenta daqui a pouco." });
+    }
     const newInvite = newId();
     const ownerId = user ? user.id : null;
     await sql`INSERT INTO invites (id, user_id, title, config)

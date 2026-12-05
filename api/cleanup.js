@@ -1,9 +1,16 @@
+const crypto = require("crypto");
 const { sql, json } = require("../lib/auth");
+
+function sameSecret(header, secret) {
+  const a = Buffer.from(String(header || ""));
+  const b = Buffer.from("Bearer " + secret);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 // Runs once a day (see vercel.json). Vercel sends "Authorization: Bearer CRON_SECRET".
 module.exports = async (req, res) => {
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers["authorization"] !== "Bearer " + secret) {
+  if (!secret || !sameSecret(req.headers["authorization"], secret)) {
     return json(res, 401, { error: "Not allowed" });
   }
 
