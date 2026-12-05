@@ -195,6 +195,9 @@ body.has-image .stage{background-color:transparent}
 .sharebtns{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
 .sharebtns .btn{min-width:0}
 
+.extra-card{margin-top:16px}
+.x-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.x-head .section-title{margin:0}
 .link-box{word-break:break-all;font-size:15px;color:var(--text-2);margin-top:12px;background:var(--surface-2);border-radius:var(--radius-md);padding:12px}
 
 /* ---------- Motion preferences ---------- */
@@ -226,7 +229,7 @@ body.has-image .stage{background-color:transparent}
     <div class="grid split">
       <div class="preview-sticky">
         <div class="stage" id="previewStage">
-          <div id="scr1">
+          <div id="scr1" data-screen>
             <img id="photo1" class="hidden invite-photo" alt="">
             <div id="qwrap1"><h1 id="q1"></h1></div>
             <p class="msg" id="msg1"></p>
@@ -235,11 +238,11 @@ body.has-image .stage{background-color:transparent}
               <button id="no" type="button">Não</button>
             </div>
           </div>
-          <div id="scr2" class="hidden">
+          <div id="scr2" class="hidden" data-screen>
             <div id="qwrap2"><h1 id="q2"></h1></div>
             <div class="btns" id="placeBtns"></div>
           </div>
-          <div id="scr3" class="hidden">
+          <div id="scr3" class="hidden" data-screen>
             <div id="qwrap3"><h1 id="q3"></h1></div>
             <p class="msg" id="msg3"></p>
           </div>
@@ -312,8 +315,14 @@ body.has-image .stage{background-color:transparent}
           </div>
         </div>
 
+        <div id="extraWrap"></div>
+        <div class="card" style="margin-top:16px">
+          <button class="add-choice" id="addScreen" type="button">+ Adicionar ecrã</button>
+          <p class="help" id="screenCount"></p>
+        </div>
+
         <div class="card">
-          <h2 class="section-title" style="margin-top:0">Ecrã 3 (depois de ela escolher)</h2>
+          <h2 class="section-title" style="margin-top:0">Ecrã final (depois de ela escolher)</h2>
           <div class="field">
             <label class="lbl" for="cQ3">Título</label>
             <input type="text" id="cQ3" value="Combinado! 🎉">
@@ -445,12 +454,15 @@ body.has-image .stage{background-color:transparent}
     btn: "#ffffff",
     btnFg: "#1d1d1f",
     bgImg: "",
-    photoImg: ""
+    photoImg: "",
+    extra: []
   };
 
   const STYLES = ["text", "box", "circle", "star", "ticket", "sticky", "bubble", "heart", "ribbon", "neon", "polaroid"];
   const NO_LINES = ["Tens a certeza? 🥺", "Pensa melhor...", "Botão errado 😜", "Última oportunidade!", "O botão Não avariou 😂"];
   const MAX_IMG_SIDE = 1000;
+  const MAX_SCREENS = 50;   // extra question screens, between screen 2 and the final screen
+  const STYLE_LABELS = { text: "Texto simples", box: "Caixa", circle: "Círculo", star: "Estrela", ticket: "Bilhete", sticky: "Nota adesiva", bubble: "Balão", heart: "Coração", ribbon: "Fita", neon: "Néon", polaroid: "Polaroid" };
 
   let noCount = 0;
   let inviteMode = false;
@@ -545,7 +557,8 @@ body.has-image .stage{background-color:transparent}
       btn: $("cBtn").value,
       btnFg: $("cBtnFg").value,
       bgImg: bgImage,
-      photoImg: photoImage
+      photoImg: photoImage,
+      extra: getExtraConfig()
     };
   }
 
@@ -566,15 +579,29 @@ body.has-image .stage{background-color:transparent}
     $("cBtnFg").value = c.btnFg;
     bgImage = c.bgImg || "";
     photoImage = c.photoImg || "";
+    renderExtraCards(c.extra || []);
     $("imgStatus").textContent = bgImage ? "Fundo definido." : "";
     $("photoStatus").textContent = photoImage ? "Foto definida." : "";
   }
 
   // ---------- Invite view ----------
-  function showScreen(n) {
-    $("scr1").classList.toggle("hidden", n !== 1);
-    $("scr2").classList.toggle("hidden", n !== 2);
-    $("scr3").classList.toggle("hidden", n !== 3);
+  // Shows one screen of the invite (screens are direct children of #previewStage marked data-screen)
+  function showOnly(el) {
+    document.querySelectorAll("#previewStage > [data-screen]").forEach(function (s) {
+      s.classList.toggle("hidden", s !== el);
+    });
+  }
+
+  function fillButtons(wrap, list, onPick) {
+    wrap.innerHTML = "";
+    list.forEach(function (place) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "place-btn";
+      b.textContent = place;
+      b.addEventListener("click", function () { onPick(place); });
+      wrap.appendChild(b);
+    });
   }
 
   function applyLayout(id, style) { $(id).className = "qs-" + safeStyle(style); }
@@ -611,25 +638,46 @@ body.has-image .stage{background-color:transparent}
     $("msg1").textContent = c.msg1;
     $("q2").textContent = c.q2;
 
-    const wrap = $("placeBtns");
-    wrap.innerHTML = "";
-    cleanPlaces(c.places).forEach(function (place) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "place-btn";
-      b.textContent = place;
-      b.addEventListener("click", function () {
-        $("q3").textContent = c.q3;
-        $("msg3").textContent = c.msg3.split("{place}").join(place.toLowerCase());
-        showScreen(3);
-      });
-      wrap.appendChild(b);
+    // Extra question screens go between screen 2 and the final screen
+    document.querySelectorAll("#previewStage .extra-screen").forEach(function (el) { el.remove(); });
+    const extras = (Array.isArray(c.extra) ? c.extra : []).slice(0, MAX_SCREENS);
+    const extraEls = extras.map(function (x) {
+      const el = document.createElement("div");
+      el.className = "extra-screen";
+      el.setAttribute("data-screen", "");
+      const qwrap = document.createElement("div");
+      qwrap.className = "qs-" + safeStyle(x.style);
+      const h = document.createElement("h1");
+      h.textContent = x.q;
+      qwrap.appendChild(h);
+      const btns = document.createElement("div");
+      btns.className = "btns";
+      el.appendChild(qwrap);
+      el.appendChild(btns);
+      $("scr3").before(el);
+      return el;
+    });
+
+    // Flow: screen 2 -> each extra screen -> final screen
+    const flow = [$("scr2")].concat(extraEls);
+    const lists = [cleanPlaces(c.places)].concat(extras.map(function (x) { return cleanPlaces(x.places); }));
+
+    function next(i, place) {
+      if (i + 1 < flow.length) { showOnly(flow[i + 1]); return; }
+      $("q3").textContent = c.q3;
+      $("msg3").textContent = c.msg3.split("{place}").join(place.toLowerCase());
+      showOnly($("scr3"));
+    }
+
+    flow.forEach(function (el, i) {
+      const wrap = i === 0 ? $("placeBtns") : el.querySelector(".btns");
+      fillButtons(wrap, lists[i], function (place) { next(i, place); });
     });
 
     noCount = 0;
     $("no").textContent = "Não";
     $("no").style.transform = "";
-    showScreen(1);
+    showOnly($("scr1"));
   }
 
   function dodge() {
@@ -645,7 +693,7 @@ body.has-image .stage{background-color:transparent}
     $("no").textContent = NO_LINES[Math.min(noCount - 1, NO_LINES.length - 1)];
     dodge();
   });
-  $("yes").addEventListener("click", function () { showScreen(2); });
+  $("yes").addEventListener("click", function () { showOnly($("scr2")); });
 
   // ---------- Live preview ----------
   function onCreatorChange() {
@@ -661,6 +709,145 @@ body.has-image .stage{background-color:transparent}
   $("addPlace").addEventListener("click", function () {
     addPlaceRow("");
     $("placesWrap").lastElementChild.querySelector("input").focus();
+    onCreatorChange();
+  });
+
+  // ---------- Extra question screens (up to 50) ----------
+  function addOptionRow(container, value) {
+    const row = document.createElement("div");
+    row.className = "choice";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "x-place";
+    input.value = value || "";
+    input.placeholder = "Opção";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "icon-btn x-remove-opt";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Remover opção");
+    row.appendChild(input);
+    row.appendChild(remove);
+    container.appendChild(row);
+  }
+
+  function buildExtraCard(x) {
+    const card = document.createElement("div");
+    card.className = "card extra-card";
+
+    const head = document.createElement("div");
+    head.className = "x-head";
+    const title = document.createElement("h2");
+    title.className = "section-title x-title";
+    const rm = document.createElement("button");
+    rm.type = "button";
+    rm.className = "btn danger small x-remove-screen";
+    rm.textContent = "Remover ecrã";
+    head.appendChild(title);
+    head.appendChild(rm);
+    card.appendChild(head);
+
+    const qField = document.createElement("div");
+    qField.className = "field";
+    qField.innerHTML = '<label class="lbl">Pergunta</label>';
+    const qInput = document.createElement("input");
+    qInput.type = "text";
+    qInput.className = "x-q";
+    qInput.value = x.q || "";
+    qField.appendChild(qInput);
+    card.appendChild(qField);
+
+    const sField = document.createElement("div");
+    sField.className = "field";
+    sField.innerHTML = '<label class="lbl">Forma</label>';
+    const sel = document.createElement("select");
+    sel.className = "input x-style";
+    STYLES.forEach(function (s) {
+      const o = document.createElement("option");
+      o.value = s;
+      o.textContent = STYLE_LABELS[s];
+      sel.appendChild(o);
+    });
+    sel.value = safeStyle(x.style);
+    sField.appendChild(sel);
+    card.appendChild(sField);
+
+    const pField = document.createElement("div");
+    pField.className = "field";
+    pField.innerHTML = '<label class="lbl">Opções</label>';
+    const places = document.createElement("div");
+    places.className = "x-places";
+    const list = cleanPlaces(x.places);
+    (list.length ? list : ["", ""]).forEach(function (v) { addOptionRow(places, v); });
+    pField.appendChild(places);
+    const addOpt = document.createElement("button");
+    addOpt.type = "button";
+    addOpt.className = "add-choice x-add-opt";
+    addOpt.textContent = "+ Adicionar opção";
+    pField.appendChild(addOpt);
+    card.appendChild(pField);
+
+    return card;
+  }
+
+  function renumberExtras() {
+    const cards = $("extraWrap").querySelectorAll(".extra-card");
+    cards.forEach(function (card, i) {
+      card.querySelector(".x-title").textContent = "Ecrã " + (i + 3);
+    });
+    const full = cards.length >= MAX_SCREENS;
+    $("addScreen").disabled = full;
+    $("addScreen").textContent = full ? "Máximo de 50 ecrãs atingido" : "+ Adicionar ecrã";
+    $("screenCount").textContent = cards.length + " de " + MAX_SCREENS + " ecrãs extra";
+  }
+
+  function renderExtraCards(list) {
+    $("extraWrap").innerHTML = "";
+    (Array.isArray(list) ? list : []).slice(0, MAX_SCREENS).forEach(function (x) {
+      $("extraWrap").appendChild(buildExtraCard(x));
+    });
+    renumberExtras();
+  }
+
+  function getExtraConfig() {
+    return Array.from($("extraWrap").querySelectorAll(".extra-card")).map(function (card) {
+      return {
+        q: card.querySelector(".x-q").value,
+        style: safeStyle(card.querySelector(".x-style").value),
+        places: Array.from(card.querySelectorAll(".x-place")).map(function (i) { return i.value.trim(); }).filter(Boolean)
+      };
+    });
+  }
+
+  $("extraWrap").addEventListener("input", onCreatorChange);
+  $("extraWrap").addEventListener("change", onCreatorChange);
+  $("extraWrap").addEventListener("click", function (e) {
+    const t = e.target;
+    if (t.classList.contains("x-add-opt")) {
+      const container = t.closest(".extra-card").querySelector(".x-places");
+      addOptionRow(container, "");
+      container.lastElementChild.querySelector("input").focus();
+      onCreatorChange();
+    } else if (t.classList.contains("x-remove-opt")) {
+      const row = t.closest(".choice");
+      if (row.parentElement.querySelectorAll(".x-place").length > 1) {
+        row.remove();
+        onCreatorChange();
+      }
+    } else if (t.classList.contains("x-remove-screen")) {
+      t.closest(".extra-card").remove();
+      renumberExtras();
+      onCreatorChange();
+    }
+  });
+
+  $("addScreen").addEventListener("click", function () {
+    const count = $("extraWrap").querySelectorAll(".extra-card").length;
+    if (count >= MAX_SCREENS) return;
+    const card = buildExtraCard({ q: "Pergunta", style: "text", places: ["Opção 1", "Opção 2"] });
+    $("extraWrap").appendChild(card);
+    renumberExtras();
+    card.querySelector(".x-q").focus();
     onCreatorChange();
   });
 
