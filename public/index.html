@@ -141,7 +141,9 @@ input[type=file]{width:100%;font-size:15px;color:var(--text-2)}
 
 .inv-item{display:flex;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--hairline)}
 .inv-item:last-child{border-bottom:0}
-.inv-item .name{flex:1;min-width:0;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-item .inv-main{flex:1;min-width:0}
+.inv-item .name{display:block;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-item .stats{display:block;font-size:13px;color:var(--text-2);margin-top:2px}
 .inv-item .actions{display:flex;gap:8px}
 
 /* ---------- Invite preview (also the shared invite page) ---------- */
@@ -717,6 +719,7 @@ body.has-image .stage{background-color:transparent}
       $("q3").textContent = c.q3;
       $("msg3").textContent = c.msg3.split("{place}").join(lastPlace.toLowerCase());
       showOnly($("scr3"));
+      if (inviteMode) track("finish");
     }
 
     flow.forEach(function (el, i) {
@@ -1052,6 +1055,26 @@ body.has-image .stage{background-color:transparent}
     onCreatorChange();
   });
 
+  // ---------- Statistics (only for people who open a shared invite) ----------
+  function getVisitorId() {
+    try {
+      let v = localStorage.getItem("hangoutVisitor");
+      if (!v) {
+        v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now();
+        localStorage.setItem("hangoutVisitor", v);
+      }
+      return v;
+    } catch (err) {
+      return "x" + Math.random().toString(36).slice(2) + Date.now();
+    }
+  }
+
+  function track(event) {
+    const id = new URLSearchParams(location.search).get("i");
+    if (!id) return;
+    api("/api/track", "POST", { id: id, visitor: getVisitorId(), event: event });
+  }
+
   // ---------- Share ----------
   function showShare(link) {
     $("linkBox").classList.remove("hidden");
@@ -1169,9 +1192,17 @@ body.has-image .stage{background-color:transparent}
     r.data.invites.forEach(function (inv) {
       const row = document.createElement("div");
       row.className = "inv-item";
+      const main = document.createElement("div");
+      main.className = "inv-main";
       const name = document.createElement("span");
       name.className = "name";
       name.textContent = inv.title;
+      const stats = document.createElement("span");
+      stats.className = "stats";
+      stats.textContent = inv.views + (inv.views === 1 ? " pessoa viu" : " pessoas viram") + " · " +
+        inv.finished + (inv.finished === 1 ? " terminou" : " terminaram");
+      main.appendChild(name);
+      main.appendChild(stats);
       const actions = document.createElement("div");
       actions.className = "actions";
       const edit = document.createElement("button");
@@ -1186,7 +1217,7 @@ body.has-image .stage{background-color:transparent}
       del.addEventListener("click", function () { deleteInvite(inv.id, inv.title); });
       actions.appendChild(edit);
       actions.appendChild(del);
-      row.appendChild(name);
+      row.appendChild(main);
       row.appendChild(actions);
       list.appendChild(row);
     });
@@ -1268,6 +1299,7 @@ body.has-image .stage{background-color:transparent}
       wrapper.appendChild(stage);
       document.querySelectorAll(".panel").forEach(function (p) { p.style.display = "none"; });
       renderInvite(Object.assign({}, DEFAULTS, r.data.config));
+      track("open");
     });
   } else {
     setCreatorFields(DEFAULTS);

@@ -36,3 +36,14 @@ CREATE INDEX IF NOT EXISTS login_attempts_email_idx ON login_attempts(email, att
 
 -- Added later: invites can be created without an account (user_id may be empty)
 ALTER TABLE invites ALTER COLUMN user_id DROP NOT NULL;
+
+-- Added later: view statistics for invites
+CREATE TABLE IF NOT EXISTS invite_events (
+  id         BIGSERIAL PRIMARY KEY,
+  invite_id  TEXT NOT NULL REFERENCES invites(id) ON DELETE CASCADE,
+  visitor_id TEXT NOT NULL,
+  event      TEXT NOT NULL CHECK (event IN ('open', 'finish')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS invite_events_invite_idx ON invite_events(invite_id, event);

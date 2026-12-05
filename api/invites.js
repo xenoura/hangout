@@ -18,8 +18,13 @@ module.exports = async (req, res) => {
 
   if (req.method === "GET") {
     if (!user) return json(res, 401, { error: "Log in to see your saved invites" });
-    const rows = await sql`SELECT id, title, updated_at FROM invites
-                           WHERE user_id = ${user.id} ORDER BY updated_at DESC`;
+    const rows = await sql`SELECT i.id, i.title, i.updated_at,
+                             (SELECT COUNT(DISTINCT e.visitor_id) FROM invite_events e
+                               WHERE e.invite_id = i.id AND e.event = 'open')::int AS views,
+                             (SELECT COUNT(DISTINCT e.visitor_id) FROM invite_events e
+                               WHERE e.invite_id = i.id AND e.event = 'finish')::int AS finished
+                           FROM invites i
+                           WHERE i.user_id = ${user.id} ORDER BY i.updated_at DESC`;
     return json(res, 200, { invites: rows });
   }
 
