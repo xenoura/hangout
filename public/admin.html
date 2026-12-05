@@ -167,7 +167,7 @@ tr:last-child td{border-bottom:0}
     });
     const recent = data.recent.map(function (r) {
       const info = parseUA(r.user_agent);
-      return { email: r.email || "Visitante", hash: r.visitor_hash, path: r.path,
+      return { email: r.email || "Visitante", hash: r.visitor_hash, path: r.path, ip: r.ip || "—",
                when: new Date(r.created_at), device: info.device, browser: info.browser };
     });
 
@@ -234,10 +234,11 @@ tr:last-child td{border-bottom:0}
       return '<tr><td class="mail">' + esc(r.email) + '</td>' +
         '<td>' + esc(fmtDateTime.format(r.when)) + '</td>' +
         '<td><span class="pill">' + esc(r.device) + '</span></td>' +
-        '<td><span class="pill">' + esc(r.browser) + '</span></td></tr>';
+        '<td><span class="pill">' + esc(r.browser) + '</span></td>' +
+        '<td class="mail">' + esc(r.ip) + '</td></tr>';
     }).join("");
     const table = recent.length
-      ? '<div class="table-wrap"><table><thead><tr><th>Quem</th><th>Data e hora</th><th>Dispositivo</th><th>Browser</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      ? '<div class="table-wrap"><table><thead><tr><th>Quem</th><th>Data e hora</th><th>Dispositivo</th><th>Browser</th><th>IP</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
       : '<p class="empty">Ainda não há visitas nos últimos 30 dias.</p>';
 
     content.outerHTML = "";

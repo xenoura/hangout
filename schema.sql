@@ -82,3 +82,6 @@ CREATE TABLE IF NOT EXISTS site_visits (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS site_visits_created_idx ON site_visits(created_at);
+
+-- Added later: IP of each visit (shown in the admin dashboard, deleted after 30 days)
+ALTER TABLE site_visits ADD COLUMN IF NOT EXISTS ip TEXT;

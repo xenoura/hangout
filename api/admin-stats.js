@@ -20,7 +20,7 @@ module.exports = async (req, res) => {
                          ORDER BY 1`;
 
   // Every visit in the last 30 days, newest first
-  const recent = await sql`SELECT u.email, v.visitor_hash, v.created_at, v.user_agent, v.path
+  const recent = await sql`SELECT u.email, v.visitor_hash, v.created_at, v.user_agent, v.path, v.ip
                            FROM site_visits v
                            LEFT JOIN users u ON u.id = v.user_id
                            WHERE v.created_at > now() - interval '30 days'
