@@ -1,6 +1,7 @@
 const { sql, json, readBody, newId, currentUser, clientIp, rateLimit, cleanConfig } = require("../lib/auth");
 
 const MAX_CONFIG_CHARS = 4000000;
+const MAX_ANON_CONFIG_CHARS = 1500000; // without an account: about one photo and one background
 
 module.exports = async (req, res) => {
   const url = new URL(req.url, "http://localhost");
@@ -38,7 +39,8 @@ module.exports = async (req, res) => {
     if (!body.config || typeof body.config !== "object") return json(res, 400, { error: "Missing invite" });
 
     const text = JSON.stringify(cleanConfig(body.config));
-    if (text.length > MAX_CONFIG_CHARS) return json(res, 413, { error: "The image is too large. Use a smaller one." });
+    const limit = user ? MAX_CONFIG_CHARS : MAX_ANON_CONFIG_CHARS;
+    if (text.length > limit) return json(res, 413, { error: "The image is too large. Use a smaller one." });
 
     // Changing an existing invite needs the owner to be logged in
     if (body.id) {

@@ -16,6 +16,9 @@ module.exports = async (req, res) => {
 
   if (!id || !visitor || EVENTS.indexOf(event) < 0) return json(res, 400, { error: "Bad request" });
 
+  // Caps how fast one invite can gain views or finishes, whatever visitor ids are sent
+  if (!(await rateLimit("track-invite:" + id, 200, 60))) return json(res, 429, { error: "Too many requests" });
+
   await sql`INSERT INTO invite_events (invite_id, visitor_id, event)
             SELECT i.id, ${visitor}, ${event} FROM invites i
             WHERE i.id = ${id}

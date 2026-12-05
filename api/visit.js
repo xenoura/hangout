@@ -15,7 +15,10 @@ module.exports = async (req, res) => {
   const visitor = crypto.createHash("sha256").update(day + "|" + ip + "|" + ua + "|" + (process.env.VISIT_SALT || "hangout")).digest("hex").slice(0, 32);
 
   const user = await currentUser(req);
+  // At most one row per visitor every 10 minutes, so refreshing or spamming does not inflate the numbers
   await sql`INSERT INTO site_visits (visitor_hash, user_id, user_agent, path)
-            VALUES (${visitor}, ${user ? user.id : null}, ${ua}, ${path})`;
+            SELECT ${visitor}, ${user ? user.id : null}, ${ua}, ${path}
+            WHERE NOT EXISTS (SELECT 1 FROM site_visits
+                              WHERE visitor_hash = ${visitor} AND created_at > now() - interval '10 minutes')`;
   return json(res, 200, { ok: true });
 };
